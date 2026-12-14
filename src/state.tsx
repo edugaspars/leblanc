@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { todayISO } from './lib/dates'
 import { firstOccurrence, nextDueAfterCompletion } from './lib/recurrence'
-import { store, type Change } from './lib/store'
+import type { DataStore, SyncStatus } from './lib/store'
 import { newTask, uid, type Project, type ProjectPatch, type Status, type Task, type TaskPatch } from './lib/types'
 
 export type View = 'semana' | 'lista' | 'status' | 'arquivo'
@@ -32,6 +32,8 @@ interface AppState {
   patchProject: (id: string, patch: ProjectPatch) => Promise<void>
   deleteProject: (id: string) => Promise<void>
   dismissError: () => void
+  store: DataStore
+  sync: { status: SyncStatus; error?: string }
 }
 
 const Ctx = createContext<AppState | null>(null)
@@ -59,7 +61,14 @@ function upsert<T extends { id: string }>(list: T[], row: T): T[] {
   return copy
 }
 
-export function AppProvider({ children }: { children: ReactNode }) {
+function useSyncStatus(store: DataStore) {
+  const [sync, setSync] = useState<{ status: SyncStatus; error?: string }>({ status: 'synced' })
+  useEffect(() => store.onStatus((status, error) => setSync({ status, error })), [store])
+  return sync
+}
+
+export function AppProvider({ children, store }: { children: ReactNode; store: DataStore }) {
+  const sync = useSyncStatus(store)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
@@ -93,21 +102,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false)
     }
-  }, [fail])
+  }, [store, fail])
 
   useEffect(() => {
     void reload()
-    return store.subscribe((c: Change) => {
-      if (c.type === 'reload') return void reload()
-      if (c.table === 'tasks') {
-        if (c.type === 'delete') setAllTasks((l) => l.filter((t) => t.id !== c.id))
-        else setAllTasks((l) => upsert(l, c.row))
-      } else {
-        if (c.type === 'delete') setProjects((l) => l.filter((p) => p.id !== c.id))
-        else setProjects((l) => upsert(l, c.row))
-      }
-    })
-  }, [reload])
+    return store.subscribe(() => void reload())
+  }, [store, reload])
 
   // ---------------- ações (atualização otimista + gravação) ----------------
 
@@ -121,7 +121,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void reload()
       }
     },
-    [fail, reload],
+    [store, fail, reload],
   )
 
   const insertTask = useCallback(
@@ -134,7 +134,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void reload()
       }
     },
-    [fail, reload],
+    [store, fail, reload],
   )
 
   const setStatus = useCallback(
@@ -200,7 +200,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void reload()
       }
     },
-    [fail, reload],
+    [store, fail, reload],
   )
 
   const saveProject = useCallback(
@@ -213,7 +213,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void reload()
       }
     },
-    [fail, reload],
+    [store, fail, reload],
   )
 
   const patchProject = useCallback(
@@ -226,7 +226,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void reload()
       }
     },
-    [fail, reload],
+    [store, fail, reload],
   )
 
   const deleteProject = useCallback(
@@ -241,7 +241,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void reload()
       }
     },
-    [fail, reload, projectFilter, setProjectFilter],
+    [store, fail, reload, projectFilter, setProjectFilter],
   )
 
   // ---------------- dados derivados ----------------
@@ -277,6 +277,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       patchProject,
       deleteProject,
       dismissError: () => setError(null),
+      store,
+      sync,
     }
   }, [
     loading,
@@ -294,6 +296,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveProject,
     patchProject,
     deleteProject,
+    store,
+    sync,
   ])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

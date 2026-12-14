@@ -1,6 +1,9 @@
 import { useState } from 'react'
-import { resetDemo, store, supabase } from '../lib/store'
+import type { Account } from '../lib/account'
+import type { SyncStatus } from '../lib/store'
 import { useApp, type View } from '../state'
+
+const ICON = `${import.meta.env.BASE_URL}icon.svg`
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'semana', label: 'Semana' },
@@ -9,15 +12,28 @@ const VIEWS: { id: View; label: string }[] = [
   { id: 'arquivo', label: 'Arquivo' },
 ]
 
+const SYNC_TEXT: Record<SyncStatus, { label: string; title: string }> = {
+  demo: { label: 'demonstração', title: 'Os dados ficam só neste navegador (o login com Google ainda não foi configurado)' },
+  synced: { label: '✓ salvo', title: 'Tudo salvo no seu Google Drive' },
+  syncing: { label: '⟳ sincronizando', title: 'Sincronizando com o Google Drive' },
+  pending: { label: '• salvando', title: 'Há alterações para enviar ao Google Drive' },
+  offline: { label: '⚡ offline', title: 'Sem internet. As alterações ficam guardadas neste aparelho e sobem quando a conexão voltar.' },
+  reconnect: { label: '↻ reconectar', title: 'A sessão do Google expirou. Clique para reconectar e sincronizar.' },
+  error: { label: '! erro ao sincronizar', title: 'Clique para tentar de novo' },
+}
+
 interface Props {
   view: View
   setView: (v: View) => void
+  account: Account | null
+  onSignOut: () => void
   onNew: () => void
   onProjects: () => void
 }
 
-export function Header({ view, setView, onNew, onProjects }: Props) {
-  const { visibleProjects, projects, projectFilter, setProjectFilter, presentation, setPresentation } = useApp()
+export function Header({ view, setView, account, onSignOut, onNew, onProjects }: Props) {
+  const { visibleProjects, projects, projectFilter, setProjectFilter, presentation, setPresentation, store, sync } =
+    useApp()
   const [menu, setMenu] = useState(false)
 
   const startPresentation = () => {
@@ -30,13 +46,14 @@ export function Header({ view, setView, onNew, onProjects }: Props) {
     setPresentation(true)
   }
 
+  const syncText = SYNC_TEXT[sync.status]
+  const clickable = sync.status === 'reconnect' || sync.status === 'error' || sync.status === 'synced'
+
   return (
     <>
       {presentation && (
         <div className="presentation-bar">
-          <span>
-            Modo apresentação · mostrando só: {visibleProjects.map((p) => p.name).join(', ')}
-          </span>
+          <span>Modo apresentação · mostrando só: {visibleProjects.map((p) => p.name).join(', ')}</span>
           <button className="btn small" onClick={() => setPresentation(false)}>
             Sair
           </button>
@@ -44,13 +61,16 @@ export function Header({ view, setView, onNew, onProjects }: Props) {
       )}
       <header className="topbar">
         <div className="brand">
-          <img src="/icon.svg" alt="" width={28} height={28} />
+          <img src={ICON} alt="" width={28} height={28} />
           <span>Tarefas</span>
-          {store.mode === 'local' && (
-            <span className="tag" title="Os dados ficam só neste navegador até configurar o Supabase">
-              demonstração
-            </span>
-          )}
+          <button
+            className={`sync sync-${sync.status}`}
+            title={sync.error ? `${syncText.title}\n${sync.error}` : syncText.title}
+            disabled={!clickable}
+            onClick={() => void store.syncNow(true)}
+          >
+            {syncText.label}
+          </button>
         </div>
 
         <nav className="views" aria-label="Visões">
@@ -94,11 +114,11 @@ export function Header({ view, setView, onNew, onProjects }: Props) {
                   </>
                 )}
                 {presentation && <button onClick={() => setPresentation(false)}>Sair do modo apresentação</button>}
-                {store.mode === 'local' && !presentation && (
+                {store.mode === 'demo' && !presentation && (
                   <button
                     onClick={() => {
                       if (confirm('Apagar os dados de demonstração deste navegador e recomeçar?')) {
-                        resetDemo()
+                        store.close(true)
                         location.reload()
                       }
                     }}
@@ -106,7 +126,19 @@ export function Header({ view, setView, onNew, onProjects }: Props) {
                     Recomeçar demonstração
                   </button>
                 )}
-                {supabase && !presentation && <button onClick={() => void supabase!.auth.signOut()}>Sair da conta</button>}
+                {account && !presentation && (
+                  <>
+                    <div className="menu-info">{account.email}</div>
+                    <button
+                      onClick={() => {
+                        setMenu(false)
+                        onSignOut()
+                      }}
+                    >
+                      Sair da conta
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>

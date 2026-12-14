@@ -2,7 +2,11 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// No GitHub Pages o site fica em /<nome-do-repositório>/ (o workflow define BASE_PATH).
+const base = process.env.BASE_PATH || '/'
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -11,9 +15,11 @@ export default defineConfig({
       manifest: {
         name: 'Tarefas',
         short_name: 'Tarefas',
-        description: 'Tarefas pessoais e de trabalho, sincronizadas entre aparelhos.',
+        description: 'Tarefas pessoais e de trabalho, salvas no seu Google Drive.',
         lang: 'pt-BR',
-        start_url: '/',
+        id: base,
+        start_url: base,
+        scope: base,
         display: 'standalone',
         background_color: '#f6f7f9',
         theme_color: '#4f46e5',
@@ -24,8 +30,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // o app abre mesmo sem internet (mostra a última versão do código)
-        navigateFallback: '/index.html',
+        // o app abre mesmo sem internet
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       },
     }),

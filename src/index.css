@@ -785,3 +785,41 @@ input[type='color'] {
     z-index: 30;
   }
 }
+
+/* ------------------------------------------------------------ sincronização */
+.sync {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 500;
+  border: none;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sync:not(:disabled) {
+  cursor: pointer;
+}
+.sync-synced {
+  color: var(--done);
+}
+.sync-offline,
+.sync-pending {
+  color: var(--today);
+  background: var(--today-bg);
+}
+.sync-reconnect,
+.sync-error {
+  color: var(--late);
+  background: var(--late-bg);
+  font-weight: 700;
+}
+.menu-info {
+  padding: 8px 12px 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}

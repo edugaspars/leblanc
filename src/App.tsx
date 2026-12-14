@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Session } from '@supabase/supabase-js'
 import { Header } from './components/Header'
 import { Login } from './components/Login'
 import { ProjectsDialog } from './components/ProjectsDialog'
 import { TaskEditor } from './components/TaskEditor'
-import { supabase } from './lib/store'
+import { savedAccount, signOut, type Account } from './lib/account'
+import { CLIENT_ID } from './lib/google'
+import { createDemoStore, createDriveStore, type DataStore } from './lib/store'
 import { newTask, type Task } from './lib/types'
 import { AppProvider, useApp, type View } from './state'
 import { ArchiveView } from './views/ArchiveView'
@@ -12,42 +13,47 @@ import { ListView } from './views/ListView'
 import { StatusView } from './views/StatusView'
 import { WeekView } from './views/WeekView'
 
-/** Erro devolvido pelo login (por exemplo, e-mail fora da lista permitida). */
-function readAuthError(): string | null {
-  const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search)
-  const desc = params.get('error_description')
-  if (!desc) return null
-  history.replaceState(null, '', window.location.pathname)
-  if (/database error/i.test(desc)) return 'Esta conta Google não tem acesso a este app.'
-  return desc
-}
-
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null)
-  const [checking, setChecking] = useState(!!supabase)
-  const [authError] = useState(readAuthError)
+  const [account, setAccount] = useState<Account | null>(() => (CLIENT_ID ? savedAccount() : null))
+  const [store, setStore] = useState<DataStore | null>(null)
 
   useEffect(() => {
-    if (!supabase) return
-    void supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setChecking(false)
-    })
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
-    return () => data.subscription.unsubscribe()
-  }, [])
+    if (!CLIENT_ID) {
+      setStore(createDemoStore())
+      return
+    }
+    if (!account) {
+      setStore(null)
+      return
+    }
+    const s = createDriveStore(account.email)
+    setStore(s)
+    return () => s.close(false)
+  }, [account])
 
-  if (checking) return <div className="loading">Carregando…</div>
-  if (supabase && !session) return <Login error={authError} />
+  const logout = useCallback(async () => {
+    if (store?.hasUnsyncedChanges()) {
+      const ok = confirm(
+        'Há alterações que ainda não foram salvas no Google Drive (sem internet?). Se sair agora, elas serão perdidas. Sair mesmo assim?',
+      )
+      if (!ok) return
+    }
+    store?.close(true)
+    await signOut()
+    setAccount(null)
+  }, [store])
+
+  if (CLIENT_ID && !account) return <Login onSignedIn={setAccount} />
+  if (!store) return <div className="loading">Carregando…</div>
 
   return (
-    <AppProvider>
-      <Main />
+    <AppProvider key={account?.email ?? 'demo'} store={store}>
+      <Main account={account} onSignOut={() => void logout()} />
     </AppProvider>
   )
 }
 
-function Main() {
+function Main({ account, onSignOut }: { account: Account | null; onSignOut: () => void }) {
   const { loading, error, dismissError, projectFilter, presentation, visibleProjects } = useApp()
   const [view, setView] = useState<View>(() => (localStorage.getItem('visao') as View) || 'semana')
   const [editing, setEditing] = useState<{ task: Task; isNew: boolean } | null>(null)
@@ -85,7 +91,14 @@ function Main() {
 
   return (
     <div className="app">
-      <Header view={view} setView={setView} onNew={() => newTaskWith()} onProjects={() => setProjectsOpen(true)} />
+      <Header
+        view={view}
+        setView={setView}
+        account={account}
+        onSignOut={onSignOut}
+        onNew={() => newTaskWith()}
+        onProjects={() => setProjectsOpen(true)}
+      />
       {error && (
         <div className="error-bar" role="alert">
           <span>Não consegui salvar: {error}</span>
