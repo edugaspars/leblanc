@@ -22,11 +22,12 @@ export function Login({ onSignedIn }: { onSignedIn: (a: Account) => void }) {
   return (
     <div className="login">
       <div className="login-box">
-        <img src={ICON} alt="" width={64} height={64} />
-        <h1>Tarefas</h1>
+        <img src={ICON} alt="" width={56} height={56} />
+        <h1 className="wordmark big">Leblanc</h1>
+        <p className="tagline">Suas tarefas, com a mente leve.</p>
         <p className="hint">
-          Entre com a sua conta Google. Suas tarefas ficam salvas numa pasta privada do app no seu Google Drive: só
-          você tem acesso, e o app não enxerga os seus outros arquivos.
+          Entre com a sua conta Google. As tarefas ficam numa pasta privada do app no seu Google Drive; o app não vê os
+          seus outros arquivos.
         </p>
         <button className="btn primary big" onClick={() => void go()} disabled={busy || !navigator.onLine}>
           {busy ? 'Aguardando o Google…' : 'Entrar com Google'}

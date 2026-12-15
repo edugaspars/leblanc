@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Header } from './components/Header'
+import { AppearanceDialog } from './components/AppearanceDialog'
+import { Header, TabBar } from './components/Header'
+import { Icon } from './components/Icon'
 import { Login } from './components/Login'
 import { ProjectsDialog } from './components/ProjectsDialog'
 import { TaskEditor } from './components/TaskEditor'
@@ -58,6 +60,7 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
   const [view, setView] = useState<View>(() => (localStorage.getItem('visao') as View) || 'semana')
   const [editing, setEditing] = useState<{ task: Task; isNew: boolean } | null>(null)
   const [projectsOpen, setProjectsOpen] = useState(false)
+  const [appearanceOpen, setAppearanceOpen] = useState(false)
 
   useEffect(() => localStorage.setItem('visao', view), [view])
 
@@ -79,7 +82,7 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
-      if (editing || projectsOpen || /input|textarea|select/i.test(el.tagName)) return
+      if (editing || projectsOpen || appearanceOpen || /input|textarea|select/i.test(el.tagName)) return
       if (e.key === 'n' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
         newTaskWith()
@@ -87,7 +90,7 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [editing, projectsOpen, newTaskWith])
+  }, [editing, projectsOpen, appearanceOpen, newTaskWith])
 
   return (
     <div className="app">
@@ -98,12 +101,13 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
         onSignOut={onSignOut}
         onNew={() => newTaskWith()}
         onProjects={() => setProjectsOpen(true)}
+        onAppearance={() => setAppearanceOpen(true)}
       />
       {error && (
         <div className="error-bar" role="alert">
           <span>Não consegui salvar: {error}</span>
           <button className="icon-btn" onClick={dismissError} aria-label="Fechar">
-            ✕
+            <Icon name="close" size={16} />
           </button>
         </div>
       )}
@@ -120,9 +124,7 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
           <ArchiveView onOpen={openTask} />
         )}
       </main>
-      <button className="fab" onClick={() => newTaskWith()} aria-label="Nova tarefa">
-        +
-      </button>
+      <TabBar view={view} setView={setView} onNew={() => newTaskWith()} />
       {editing && (
         <TaskEditor
           key={editing.task.id}
@@ -132,6 +134,7 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
         />
       )}
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} />}
+      {appearanceOpen && <AppearanceDialog onClose={() => setAppearanceOpen(false)} />}
     </div>
   )
 }

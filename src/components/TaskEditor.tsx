@@ -3,6 +3,7 @@ import { formatDateTime, formatDue, parseISO, todayISO, WEEKDAY_SHORT } from '..
 import { describeRecurrence, firstOccurrence, MONTH_LONG, ordinal, WEEKDAY_LONG } from '../lib/recurrence'
 import { PRIORITIES, STATUSES, uid, type Priority, type MonthMode, type Recurrence, type Status, type Task } from '../lib/types'
 import { useApp } from '../state'
+import { Icon } from './Icon'
 import { Modal } from './Modal'
 
 interface Props {
@@ -118,8 +119,14 @@ export function TaskEditor({ task, isNew, onClose }: Props) {
         }}
       >
         <label className="field">
-          <span>Título</span>
-          <input ref={titleRef} value={t.title} onChange={(e) => set('title', e.target.value)} required />
+          <span className="sr-only">Título</span>
+          <input
+            ref={titleRef}
+            value={t.title}
+            placeholder="O que precisa ser feito?"
+            onChange={(e) => set('title', e.target.value)}
+            required
+          />
         </label>
 
         <div className="grid2">
@@ -208,7 +215,7 @@ export function TaskEditor({ task, isNew, onClose }: Props) {
                   title="Remover"
                   onClick={() => set('checklist', t.checklist.filter((x) => x.id !== c.id))}
                 >
-                  ✕
+                  <Icon name="close" size={16} />
                 </button>
               </li>
             ))}

@@ -67,15 +67,15 @@ export function WeekView({ onOpen, onNew }: Props) {
           </p>
         </div>
         <div className="week-nav">
-          <button className="icon-btn glass" onClick={() => setWeekStart(addDays(weekStart, -7))} aria-label="Semana anterior">
+          <button className="icon-btn frost round" onClick={() => setWeekStart(addDays(weekStart, -7))} aria-label="Semana anterior">
             <Icon name="left" />
           </button>
           {!thisWeek && (
-            <button className="btn glass" onClick={() => setWeekStart(startOfWeek(today))}>
+            <button className="btn frost" onClick={() => setWeekStart(startOfWeek(today))}>
               Hoje
             </button>
           )}
-          <button className="icon-btn glass" onClick={() => setWeekStart(addDays(weekStart, 7))} aria-label="Próxima semana">
+          <button className="icon-btn frost round" onClick={() => setWeekStart(addDays(weekStart, 7))} aria-label="Próxima semana">
             <Icon name="right" />
           </button>
         </div>
@@ -128,7 +128,7 @@ export function WeekView({ onOpen, onNew }: Props) {
                   </button>
                 </h3>
                 {list.map((t) => (
-                  <TaskCard key={t.id} task={t} onOpen={onOpen} showDue={false} />
+                  <TaskCard key={t.id} task={t} onOpen={onOpen} showDue={false} showStatus={false} />
                 ))}
               </section>
             )

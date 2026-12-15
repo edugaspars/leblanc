@@ -2,24 +2,25 @@ import { useState } from 'react'
 import type { Account } from '../lib/account'
 import type { SyncStatus } from '../lib/store'
 import { useApp, type View } from '../state'
+import { Glass } from './Glass'
+import { Icon, type IconName } from './Icon'
 
-const ICON = `${import.meta.env.BASE_URL}icon.svg`
-
-const VIEWS: { id: View; label: string }[] = [
-  { id: 'semana', label: 'Semana' },
-  { id: 'lista', label: 'Lista' },
-  { id: 'status', label: 'Status' },
-  { id: 'arquivo', label: 'Arquivo' },
+export const VIEWS: { id: View; label: string; icon: IconName }[] = [
+  { id: 'semana', label: 'Semana', icon: 'calendar' },
+  { id: 'lista', label: 'Lista', icon: 'list' },
+  { id: 'status', label: 'Status', icon: 'columns' },
+  { id: 'arquivo', label: 'Arquivo', icon: 'archive' },
 ]
 
-const SYNC_TEXT: Record<SyncStatus, { label: string; title: string }> = {
-  demo: { label: 'demonstração', title: 'Os dados ficam só neste navegador (o login com Google ainda não foi configurado)' },
-  synced: { label: '✓ salvo', title: 'Tudo salvo no seu Google Drive' },
-  syncing: { label: '⟳ sincronizando', title: 'Sincronizando com o Google Drive' },
-  pending: { label: '• salvando', title: 'Há alterações para enviar ao Google Drive' },
-  offline: { label: '⚡ offline', title: 'Sem internet. As alterações ficam guardadas neste aparelho e sobem quando a conexão voltar.' },
-  reconnect: { label: '↻ reconectar', title: 'A sessão do Google expirou. Clique para reconectar e sincronizar.' },
-  error: { label: '! erro ao sincronizar', title: 'Clique para tentar de novo' },
+/** Só aparece texto quando pede atenção; tudo certo = um ícone discreto. */
+const SYNC: Record<SyncStatus, { icon: IconName; label?: string; title: string }> = {
+  demo: { icon: 'note', label: 'Demonstração', title: 'Os dados ficam só neste navegador (login com Google não configurado)' },
+  synced: { icon: 'cloud', title: 'Tudo salvo no seu Google Drive' },
+  syncing: { icon: 'refresh', title: 'Sincronizando com o Google Drive' },
+  pending: { icon: 'cloud', title: 'Salvando no Google Drive…' },
+  offline: { icon: 'offline', label: 'Offline', title: 'Sem internet. As alterações ficam neste aparelho e sobem quando a conexão voltar.' },
+  reconnect: { icon: 'refresh', label: 'Reconectar', title: 'A sessão do Google expirou. Toque para reconectar.' },
+  error: { icon: 'alert', label: 'Erro', title: 'Não consegui sincronizar. Toque para tentar de novo.' },
 }
 
 interface Props {
@@ -29,9 +30,10 @@ interface Props {
   onSignOut: () => void
   onNew: () => void
   onProjects: () => void
+  onAppearance: () => void
 }
 
-export function Header({ view, setView, account, onSignOut, onNew, onProjects }: Props) {
+export function Header({ view, setView, account, onSignOut, onNew, onProjects, onAppearance }: Props) {
   const { visibleProjects, projects, projectFilter, setProjectFilter, presentation, setPresentation, store, sync } =
     useApp()
   const [menu, setMenu] = useState(false)
@@ -45,105 +47,123 @@ export function Header({ view, setView, account, onSignOut, onNew, onProjects }:
     }
     setPresentation(true)
   }
+  const item = (label: string, fn: () => void) => (
+    <button
+      onClick={() => {
+        setMenu(false)
+        fn()
+      }}
+    >
+      {label}
+    </button>
+  )
 
-  const syncText = SYNC_TEXT[sync.status]
-  const clickable = sync.status === 'reconnect' || sync.status === 'error' || sync.status === 'synced'
+  const s = SYNC[sync.status]
+  const clickable = ['reconnect', 'error', 'synced'].includes(sync.status)
 
   return (
     <>
       {presentation && (
         <div className="presentation-bar">
-          <span>Modo apresentação · mostrando só: {visibleProjects.map((p) => p.name).join(', ')}</span>
-          <button className="btn small" onClick={() => setPresentation(false)}>
-            Sair
-          </button>
+          <span>Apresentando: {visibleProjects.map((p) => p.name).join(', ')}</span>
+          <button onClick={() => setPresentation(false)}>Sair</button>
         </div>
       )}
       <header className="topbar">
         <div className="brand">
-          <img src={ICON} alt="" width={28} height={28} />
-          <span>Tarefas</span>
+          <span className="wordmark">Leblanc</span>
           <button
             className={`sync sync-${sync.status}`}
-            title={sync.error ? `${syncText.title}\n${sync.error}` : syncText.title}
+            title={sync.error ? `${s.title}\n${sync.error}` : s.title}
+            aria-label={s.title}
             disabled={!clickable}
             onClick={() => void store.syncNow(true)}
           >
-            {syncText.label}
+            <Icon name={s.icon} size={15} className={sync.status === 'syncing' ? 'spin' : undefined} />
+            {s.label && <span>{s.label}</span>}
           </button>
         </div>
 
-        <nav className="views" aria-label="Visões">
+        <Glass as="nav" className="seg desktop-only" aria-label="Visões">
           {VIEWS.map((v) => (
             <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
               {v.label}
             </button>
           ))}
-        </nav>
+        </Glass>
 
         <div className="actions">
-          <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} aria-label="Filtrar por projeto">
-            <option value="todos">Todos os projetos</option>
-            {visibleProjects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-            {!presentation && <option value="sem">Sem projeto</option>}
-          </select>
-          <button className="btn primary" onClick={onNew}>
-            + Nova
-          </button>
+          <Glass className="pill">
+            <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} aria-label="Filtrar por projeto">
+              <option value="todos">Todos</option>
+              {visibleProjects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+              {!presentation && <option value="sem">Sem projeto</option>}
+            </select>
+          </Glass>
+          <Glass accent as="button" className="pill new-btn desktop-only" onClick={onNew}>
+            <Icon name="plus" size={16} /> Nova
+          </Glass>
           <div className="menu-wrap">
-            <button className="icon-btn" onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu}>
-              ☰
-            </button>
+            <Glass
+              as="button"
+              className="round"
+              onClick={() => setMenu(!menu)}
+              aria-label="Menu"
+              aria-expanded={menu}
+            >
+              <Icon name="menu" />
+            </Glass>
             {menu && (
-              <div className="menu" onMouseLeave={() => setMenu(false)}>
-                {!presentation && (
-                  <>
-                    <button
-                      onClick={() => {
-                        setMenu(false)
-                        onProjects()
-                      }}
-                    >
-                      Projetos
-                    </button>
-                    <button onClick={startPresentation}>Modo apresentação</button>
-                  </>
-                )}
-                {presentation && <button onClick={() => setPresentation(false)}>Sair do modo apresentação</button>}
-                {store.mode === 'demo' && !presentation && (
-                  <button
-                    onClick={() => {
+              <>
+                <div className="menu-scrim" onClick={() => setMenu(false)} />
+                <div className="menu frost">
+                  {!presentation && item('Projetos', onProjects)}
+                  {!presentation && item('Modo apresentação', startPresentation)}
+                  {presentation && item('Sair do modo apresentação', () => setPresentation(false))}
+                  {!presentation && item('Aparência', onAppearance)}
+                  {store.mode === 'demo' &&
+                    !presentation &&
+                    item('Recomeçar demonstração', () => {
                       if (confirm('Apagar os dados de demonstração deste navegador e recomeçar?')) {
                         store.close(true)
                         location.reload()
                       }
-                    }}
-                  >
-                    Recomeçar demonstração
-                  </button>
-                )}
-                {account && !presentation && (
-                  <>
-                    <div className="menu-info">{account.email}</div>
-                    <button
-                      onClick={() => {
-                        setMenu(false)
-                        onSignOut()
-                      }}
-                    >
-                      Sair da conta
-                    </button>
-                  </>
-                )}
-              </div>
+                    })}
+                  {account && !presentation && (
+                    <>
+                      <div className="menu-info">{account.email}</div>
+                      {item('Sair da conta', onSignOut)}
+                    </>
+                  )}
+                </div>
+              </>
             )}
           </div>
         </div>
       </header>
     </>
+  )
+}
+
+/** Barra de abas flutuante do celular + botão de nova tarefa. */
+export function TabBar({ view, setView, onNew }: { view: View; setView: (v: View) => void; onNew: () => void }) {
+  return (
+    <div className="tabbar-wrap mobile-only">
+      <Glass as="nav" className="tabbar" aria-label="Visões">
+        {VIEWS.map((v) => (
+          <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
+            <Icon name={v.icon} size={22} />
+            <span>{v.label}</span>
+          </button>
+        ))}
+      </Glass>
+      <Glass accent as="button" className="fab" onClick={onNew} aria-label="Nova tarefa">
+        <Icon name="plus" size={26} />
+      </Glass>
+    </div>
   )
 }

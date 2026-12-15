@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { newProject } from '../lib/types'
 import { useApp } from '../state'
+import { Icon } from './Icon'
 import { Modal } from './Modal'
 
 const COLORS = ['#0ea5e9', '#6366f1', '#a855f7', '#ec4899', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#64748b']
@@ -58,7 +59,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
               Apresentação
             </label>
             <button className="icon-btn" title="Excluir projeto" onClick={() => remove(p.id, p.name)}>
-              ✕
+              <Icon name="close" size={16} />
             </button>
           </li>
         ))}

@@ -20,7 +20,7 @@ async function render(name, size, { padding = 0, bg = 'transparent' } = {}) {
 }
 await render('pwa-192.png', 192)
 await render('pwa-512.png', 512)
-await render('pwa-maskable-512.png', 512, { padding: 52, bg: '#4f46e5' })
-await render('apple-touch-icon.png', 180, { bg: '#4f46e5' })
+await render('pwa-maskable-512.png', 512, { padding: 52, bg: '#0b0b0c' })
+await render('apple-touch-icon.png', 180, { bg: '#0b0b0c' })
 await browser.close()
 console.log('Ícones gerados em public/')

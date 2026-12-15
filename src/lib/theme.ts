@@ -43,6 +43,7 @@ export function applyTheme(t: Theme) {
 export function saveTheme(t: Theme) {
   localStorage.setItem(KEY, JSON.stringify(t))
   applyTheme(t)
+  window.dispatchEvent(new Event('themechange'))
 }
 
 /** Aplica ao abrir e acompanha a troca claro/escuro do sistema. */

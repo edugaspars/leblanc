@@ -1,4 +1,4 @@
-# Tarefas — app pessoal (PWA)
+# Leblanc — app de tarefas pessoal (PWA)
 
 App de tarefas pessoais e de trabalho, instalável no celular e no computador (inclusive no
 notebook da empresa, sem administrador). Cada pessoa entra com a **própria conta Google** e os
@@ -15,11 +15,11 @@ Google Drive de quem está usando.
 Sem isso o site abre em **modo demonstração** (dados só no navegador).
 
 1. Abra o [Google Cloud Console](https://console.cloud.google.com/) com a sua conta Google e
-   crie um projeto (ex.: `Tarefas`).
+   crie um projeto (ex.: `Leblanc`).
 2. Ative a **Google Drive API**: menu **APIs e serviços → Biblioteca**, busque
    "Google Drive API" e clique em **Ativar**.
 3. Abra **Google Auth Platform** (ou **APIs e serviços → Tela de consentimento OAuth**):
-   - **Branding**: nome do app (`Tarefas`) e seu e-mail de suporte.
+   - **Branding**: nome do app (`Leblanc`) e seu e-mail de suporte.
    - **Branding** também pede, para poder publicar:
      - Página inicial: `https://edugaspars.github.io/leblanc/`
      - Política de Privacidade: `https://edugaspars.github.io/leblanc/privacidade.html`
@@ -83,7 +83,9 @@ Sem isso o site abre em **modo demonstração** (dados só no navegador).
 - **Projetos** com cor e **filtro por projeto**.
 - **Modo apresentação**: mostra só os projetos marcados (ex.: Trabalho) e esconde o resto em
   todas as telas, até você sair. Vale só para o aparelho onde foi ligado.
-- Tema claro/escuro automático. Atalho: tecla **N** cria tarefa.
+- Visual minimalista em branco/preto com vidro (Liquid Glass via `@surdeddd/liquidglass`) nas
+  barras e no botão de nova tarefa. Tema automático, claro ou escuro, e cor de destaque à
+  escolha (menu → Aparência). Atalho: tecla **N** cria tarefa.
 
 Próximas versões: lembretes por notificação, conector com o Claude e visões personalizáveis.
 

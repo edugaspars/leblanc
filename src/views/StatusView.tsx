@@ -1,4 +1,5 @@
 import type { DragEvent } from 'react'
+import { Icon } from '../components/Icon'
 import { TaskCard } from '../components/TaskCard'
 import { STATUSES, type Status, type Task } from '../lib/types'
 import { useApp } from '../state'
@@ -35,26 +36,14 @@ export function StatusView({ onOpen, onNew }: Props) {
                 {s.label} <small>{list.length}</small>
               </span>
               {s.id !== 'concluida' && (
-                <button className="icon-btn" title="Nova tarefa" onClick={() => onNew({ status: s.id })}>
-                  +
+                <button className="add-btn" title="Nova tarefa" onClick={() => onNew({ status: s.id })}>
+                  <Icon name="plus" size={16} />
                 </button>
               )}
             </h3>
             {list.map((t) => (
               <div key={t.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', t.id)}>
                 <TaskCard task={t} onOpen={onOpen} showStatus={false} />
-                <select
-                  className="move"
-                  value={t.status}
-                  aria-label="Mudar status"
-                  onChange={(e) => void setStatus(t, e.target.value as Status)}
-                >
-                  {STATUSES.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      → {x.label}
-                    </option>
-                  ))}
-                </select>
               </div>
             ))}
           </section>
