@@ -823,3 +823,11 @@ input[type='color'] {
   margin-top: 4px;
   overflow-wrap: anywhere;
 }
+.legal-links {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+.legal-links a {
+  color: inherit;
+}

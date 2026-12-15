@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { signIn, type Account } from '../lib/account'
 
-const ICON = `${import.meta.env.BASE_URL}icon.svg`
+const BASE = import.meta.env.BASE_URL
+const ICON = `${BASE}icon.svg`
 
 export function Login({ onSignedIn }: { onSignedIn: (a: Account) => void }) {
   const [busy, setBusy] = useState(false)
@@ -32,6 +33,10 @@ export function Login({ onSignedIn }: { onSignedIn: (a: Account) => void }) {
         </button>
         {!navigator.onLine && <p className="hint">Conecte-se à internet para entrar pela primeira vez.</p>}
         {msg && <p className="error">{msg}</p>}
+        <p className="legal-links">
+          <a href={`${BASE}privacidade.html`}>Política de Privacidade</a> ·{' '}
+          <a href={`${BASE}termos.html`}>Termos de Serviço</a>
+        </p>
       </div>
     </div>
   )

@@ -20,9 +20,15 @@ Sem isso o site abre em **modo demonstração** (dados só no navegador).
    "Google Drive API" e clique em **Ativar**.
 3. Abra **Google Auth Platform** (ou **APIs e serviços → Tela de consentimento OAuth**):
    - **Branding**: nome do app (`Tarefas`) e seu e-mail de suporte.
+   - **Branding** também pede, para poder publicar:
+     - Página inicial: `https://edugaspars.github.io/leblanc/`
+     - Política de Privacidade: `https://edugaspars.github.io/leblanc/privacidade.html`
+     - Termos de Serviço: `https://edugaspars.github.io/leblanc/termos.html`
+     - Domínio autorizado: `edugaspars.github.io`
    - **Público (Audience)**: tipo **Externo**. Clique em **Publicar app** para que qualquer
      pessoa possa entrar. (Enquanto estiver em "Teste", só os e-mails adicionados como
-     usuários de teste conseguem entrar.)
+     usuários de teste conseguem entrar, e o Google pede o consentimento de novo a cada
+     7 dias.)
    - **Acesso a dados (Data Access)**: adicione o escopo
      `https://www.googleapis.com/auth/drive.appdata`. É o único que o app usa: ele só enxerga
      a própria pasta oculta no Drive, nunca os arquivos da pessoa.
