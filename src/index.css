@@ -89,7 +89,7 @@ button {
 
 /* ------------------------------------------------------------ superfícies */
 
-/* Vidro líquido: o corpo é translúcido e claro; a refração do que está atrás vem de um filtro SVG
+/* PROVISÓRIO (vidro sendo refeito): pílula lisa e discreta. Vidro líquido: o corpo é translúcido e claro; a refração do que está atrás vem de um filtro SVG
    (liquid.ts). Aqui ficam o brilho de borda, o reflexo e o plano B (desfoque simples) de outros navegadores. */
 [data-theme='dark'] {
   --glass-body: rgba(255, 255, 255, 0.075);
@@ -1505,4 +1505,19 @@ input[type='color']::-webkit-color-swatch {
 .undo-pill .icon-btn:disabled {
   opacity: 0.3;
   cursor: default;
+}
+
+/* vidro provisório: liso e discreto até o novo ficar pronto */
+.gl-el {
+  background: var(--frost-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: 0 0 0 0.5px var(--frost-line), 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+.gl-el.accent {
+  background: var(--accent);
+}
+.gl-el::before,
+.gl-el::after {
+  display: none;
 }
