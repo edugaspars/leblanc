@@ -31,9 +31,10 @@ interface Props {
   onNew: () => void
   onProjects: () => void
   onAppearance: () => void
+  onAi: () => void
 }
 
-export function Header({ view, setView, account, onSignOut, onNew, onProjects, onAppearance }: Props) {
+export function Header({ view, setView, account, onSignOut, onNew, onProjects, onAppearance, onAi }: Props) {
   const { visibleProjects, projects, projectFilter, setProjectFilter, presentation, setPresentation, store, sync } =
     useApp()
   const [menu, setMenu] = useState(false)
@@ -121,6 +122,7 @@ export function Header({ view, setView, account, onSignOut, onNew, onProjects, o
               <>
                 <div className="menu-scrim" onClick={() => setMenu(false)} />
                 <div className="menu frost">
+                  {!presentation && item('Organizar com o Claude', onAi)}
                   {!presentation && item('Projetos', onProjects)}
                   {!presentation && item('Modo apresentação', startPresentation)}
                   {presentation && item('Sair do modo apresentação', () => setPresentation(false))}

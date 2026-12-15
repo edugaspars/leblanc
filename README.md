@@ -89,6 +89,16 @@ Sem isso o site abre em **modo demonstração** (dados só no navegador).
 
 Próximas versões: lembretes por notificação, conector com o Claude e visões personalizáveis.
 
+## Organizar com o Claude
+
+Sem servidor, sem chave de API e sem custo: o Claude não acessa sua conta, ele só monta um link.
+
+1. No app, menu ☰ → **Organizar com o Claude** → **Copiar e abrir o Claude**. Vão as tarefas não arquivadas e as regras do formato.
+2. Cole numa conversa nova do Claude e peça o que quiser: criar tarefas de uma reunião, mudar prazos, concluir, reorganizar a semana.
+3. Na resposta, toque em **Aplicar no Leblanc**. O app abre com uma prévia: desmarque o que não quiser e confirme.
+
+Se o link não abrir, copie o bloco de código da resposta e cole no mesmo menu. As mudanças vão no trecho do link depois de `#`, que nunca sai do seu navegador.
+
 ## Desenvolvimento
 
 ```bash
@@ -113,6 +123,7 @@ src/lib/merge.ts         junção dos dados de dois aparelhos (+ testes)
 src/lib/store.ts         cópia local, sincronização e modo demonstração
 src/lib/account.ts       entrar e sair da conta
 src/lib/recurrence.ts    regras de recorrência (+ testes)
+src/lib/ai.ts            ponte com o Claude: pedido, leitura do link e prévia (+ testes)
 src/state.tsx            estado do app e ações (concluir, arquivar, modo apresentação)
 src/views/               Semana, Lista, Status, Arquivo
 src/components/          cartão, editor de tarefa, projetos, cabeçalho, login

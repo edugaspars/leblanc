@@ -1221,3 +1221,92 @@ input[type='color']::-webkit-color-swatch {
     transition: none !important;
   }
 }
+
+/* ---------- organizar com o Claude ---------- */
+.ai-steps {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  counter-reset: passo;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ai-steps li {
+  counter-increment: passo;
+  position: relative;
+  padding-left: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-steps li::before {
+  content: counter(passo);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.ai-steps p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.ai-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ai-changes li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-bottom: 0.5px solid var(--line);
+  transition: opacity 0.15s;
+}
+.ai-changes li.off {
+  opacity: 0.4;
+}
+.ai-changes input[type='checkbox'] {
+  margin-top: 1px;
+}
+.ai-title {
+  font-weight: 500;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ai-kind {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.ai-kind.excluir {
+  color: var(--late);
+}
+.ai-line {
+  color: var(--text-2);
+  font-size: 0.85rem;
+  margin-top: 3px;
+}
+.ai-problems {
+  margin-top: 14px;
+}
+.ai-problem {
+  margin: 6px 0;
+  color: var(--late);
+  font-size: 0.85rem;
+}

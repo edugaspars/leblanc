@@ -4,7 +4,7 @@ import { useApp } from '../state'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
 
-const COLORS = ['#0ea5e9', '#6366f1', '#a855f7', '#ec4899', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#64748b']
+export const COLORS = ['#0ea5e9', '#6366f1', '#a855f7', '#ec4899', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#64748b']
 
 export function ProjectsDialog({ onClose }: { onClose: () => void }) {
   const { projects, tasks, saveProject, patchProject, deleteProject } = useApp()

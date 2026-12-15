@@ -53,14 +53,17 @@ interface LocalState {
   synced: boolean
 }
 
-function createLocal(key: string, initial: () => Snapshot) {
+function createLocal(key: string, initial: () => Snapshot, persistInitial = false) {
   const read = (): LocalState => {
     const raw = localStorage.getItem(key)
     if (raw) {
       const parsed = JSON.parse(raw) as LocalState | (Snapshot & { dirty?: undefined })
       if ('data' in parsed) return parsed
     }
-    return { data: initial(), dirty: false, remoteVersion: null, synced: false }
+    const fresh: LocalState = { data: initial(), dirty: false, remoteVersion: null, synced: false }
+    // demonstração: grava já na primeira leitura, senão os ids de exemplo mudam a cada leitura
+    if (persistInitial) localStorage.setItem(key, JSON.stringify(fresh))
+    return fresh
   }
   const write = (s: LocalState) => localStorage.setItem(key, JSON.stringify(s))
   return { read, write, remove: () => localStorage.removeItem(key) }
@@ -159,7 +162,7 @@ function seedDemo(): Snapshot {
 }
 
 export function createDemoStore(): DataStore {
-  const local = createLocal(DEMO_KEY, seedDemo)
+  const local = createLocal(DEMO_KEY, seedDemo, true)
   return {
     mode: 'demo',
     ...mutations(local, () => {}),

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AiDialog, AiPreview } from './components/AiDialog'
 import { AppearanceDialog } from './components/AppearanceDialog'
 import { Header, TabBar } from './components/Header'
 import { Icon } from './components/Icon'
 import { Login } from './components/Login'
 import { ProjectsDialog } from './components/ProjectsDialog'
 import { TaskEditor } from './components/TaskEditor'
+import { HASH_KEY, captureLinkPayload, takePendingPayload } from './lib/ai'
 import { savedAccount, signOut, type Account } from './lib/account'
 import { CLIENT_ID } from './lib/google'
 import { createDemoStore, createDriveStore, type DataStore } from './lib/store'
@@ -61,6 +63,26 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
   const [editing, setEditing] = useState<{ task: Task; isNew: boolean } | null>(null)
   const [projectsOpen, setProjectsOpen] = useState(false)
   const [appearanceOpen, setAppearanceOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
+  const [aiPreview, setAiPreview] = useState<string | null>(null)
+
+  // mudanças vindas de um link do Claude (…#ia=…), inclusive com o app já aberto
+  useEffect(() => {
+    if (loading) return
+    const check = () => {
+      captureLinkPayload()
+      const pending = takePendingPayload()
+      if (pending) {
+        setAiOpen(false)
+        setEditing(null)
+        setAiPreview(pending)
+      }
+    }
+    check()
+    const onHash = () => location.hash.startsWith(`#${HASH_KEY}=`) && check()
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [loading])
 
   useEffect(() => localStorage.setItem('visao', view), [view])
 
@@ -82,7 +104,7 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
-      if (editing || projectsOpen || appearanceOpen || /input|textarea|select/i.test(el.tagName)) return
+      if (editing || projectsOpen || appearanceOpen || aiOpen || aiPreview || /input|textarea|select/i.test(el.tagName)) return
       if (e.key === 'n' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
         newTaskWith()
@@ -90,7 +112,7 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [editing, projectsOpen, appearanceOpen, newTaskWith])
+  }, [editing, projectsOpen, appearanceOpen, aiOpen, aiPreview, newTaskWith])
 
   return (
     <div className="app">
@@ -102,6 +124,7 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
         onNew={() => newTaskWith()}
         onProjects={() => setProjectsOpen(true)}
         onAppearance={() => setAppearanceOpen(true)}
+        onAi={() => setAiOpen(true)}
       />
       {error && (
         <div className="error-bar" role="alert">
@@ -135,6 +158,16 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
       )}
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} />}
       {appearanceOpen && <AppearanceDialog onClose={() => setAppearanceOpen(false)} />}
+      {aiOpen && (
+        <AiDialog
+          onClose={() => setAiOpen(false)}
+          onPreview={(text) => {
+            setAiOpen(false)
+            setAiPreview(text)
+          }}
+        />
+      )}
+      {aiPreview && <AiPreview key={aiPreview} text={aiPreview} onClose={() => setAiPreview(null)} />}
     </div>
   )
 }
