@@ -88,31 +88,25 @@ export function startGlass(canvas: HTMLCanvasElement, getState: () => GlassState
   const U: Record<string, WebGLUniformLocation | null> = {}
   for (const n of ['uV', 'uK', 'uT', 'uS', 'uCA', 'uD', 'uN', 'uBase', 'uCol', 'uR', 'uRad']) U[n] = gl.getUniformLocation(pr, n)
 
+  // O fundo é suave e se move devagar: não precisa de 60 quadros nem de resolução cheia.
+  // Só redesenha a toda velocidade quando o vidro muda de lugar ou de tamanho.
+  const SCALE = 0.75
+  const IDLE_MS = 50 // ~20 quadros por segundo com a janela em foco
+  const BLUR_MS = 200 // ~5 quadros por segundo com a janela sem foco (tela compartilhada, print)
   const RA = new Float32Array(MAX * 4)
   const RD = new Float32Array(MAX)
   const radius = new WeakMap<Element, number>()
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const t0 = performance.now()
   let raf = 0
-  let cw = 0
-  let ch = 0
+  let lastDraw = 0
+  let lastSig = ''
 
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame)
     if (gl.isContextLost()) return
     const W = window.innerWidth
     const H = window.innerHeight
-    const K = Math.min(window.devicePixelRatio || 1, 1.5)
-    if (W !== cw || H !== ch) {
-      cw = W
-      ch = H
-      canvas.width = Math.round(W * K)
-      canvas.height = Math.round(H * K)
-      canvas.style.width = W + 'px'
-      canvas.style.height = H + 'px'
-      gl.viewport(0, 0, canvas.width, canvas.height)
-    }
-    const st = getState()
     const els = document.querySelectorAll('.gl-el')
     let n = 0
     for (let i = 0; i < els.length && n < MAX; i++) {
@@ -130,6 +124,24 @@ export function startGlass(canvas: HTMLCanvasElement, getState: () => GlassState
       RA[n * 4 + 3] = rc.height
       RD[n] = Math.min(r, rc.width / 2, rc.height / 2)
       n++
+    }
+    const st = getState()
+    // assinatura do que está na tela: se mudou (rolagem, tamanho, tema), desenha já
+    const sig = `${W}x${H}|${n}|${Array.prototype.slice.call(RA, 0, n * 4).join(',')}|${st.dark}|${st.color}`
+    const changed = sig !== lastSig
+    const wait = document.hasFocus() ? IDLE_MS : BLUR_MS
+    if (!changed && now - lastDraw < wait) return
+    lastSig = sig
+    lastDraw = now
+    const K = SCALE * Math.min(window.devicePixelRatio || 1, 1)
+    const cwNew = Math.round(W * K)
+    const chNew = Math.round(H * K)
+    if (canvas.width !== cwNew || canvas.height !== chNew) {
+      canvas.width = cwNew
+      canvas.height = chNew
+      canvas.style.width = W + 'px'
+      canvas.style.height = H + 'px'
+      gl.viewport(0, 0, cwNew, chNew)
     }
     gl.uniform2f(U.uV, W, H)
     gl.uniform1f(U.uK, canvas.width / W)

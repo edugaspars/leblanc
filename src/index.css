@@ -151,8 +151,8 @@ body.gl .topbar::before {
   inset: 0 0 -14px;
   z-index: -1;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   -webkit-mask: linear-gradient(#000 70%, transparent);
   mask: linear-gradient(#000 70%, transparent);
 }
