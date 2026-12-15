@@ -95,7 +95,6 @@ export function startGlass(canvas: HTMLCanvasElement, getState: () => GlassState
   const BLUR_MS = 200 // ~5 quadros por segundo com a janela sem foco (tela compartilhada, print)
   const RA = new Float32Array(MAX * 4)
   const RD = new Float32Array(MAX)
-  const radius = new WeakMap<Element, number>()
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const t0 = performance.now()
   let raf = 0
@@ -107,27 +106,10 @@ export function startGlass(canvas: HTMLCanvasElement, getState: () => GlassState
     if (gl.isContextLost()) return
     const W = window.innerWidth
     const H = window.innerHeight
-    const els = document.querySelectorAll('.gl-el')
-    let n = 0
-    for (let i = 0; i < els.length && n < MAX; i++) {
-      const el = els[i]
-      const rc = el.getBoundingClientRect()
-      if (rc.width < 12 || rc.height < 12 || rc.bottom < -30 || rc.top > H + 30 || rc.right < 0 || rc.left > W) continue
-      let r = radius.get(el)
-      if (r === undefined) {
-        r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 20
-        radius.set(el, r)
-      }
-      RA[n * 4] = rc.left
-      RA[n * 4 + 1] = rc.top
-      RA[n * 4 + 2] = rc.width
-      RA[n * 4 + 3] = rc.height
-      RD[n] = Math.min(r, rc.width / 2, rc.height / 2)
-      n++
-    }
+    const n = 0 // o vidro agora refrata o conteúdo real por CSS/SVG (liquid.ts); aqui é só o fundo
     const st = getState()
     // assinatura do que está na tela: se mudou (rolagem, tamanho, tema), desenha já
-    const sig = `${W}x${H}|${n}|${Array.prototype.slice.call(RA, 0, n * 4).join(',')}|${st.dark}|${st.color}`
+    const sig = `${W}x${H}|${st.dark}|${st.color}`
     const changed = sig !== lastSig
     const wait = document.hasFocus() ? IDLE_MS : BLUR_MS
     if (!changed && now - lastDraw < wait) return

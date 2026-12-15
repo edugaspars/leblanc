@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { loadFundo } from '../lib/fundo'
 import { startGlass } from '../lib/glassgl'
+import { startLiquid } from '../lib/liquid'
 import { loadTheme } from '../lib/theme'
 
 /**
@@ -40,9 +41,11 @@ export function GlassCanvas() {
       else off()
     }
     sync()
+    const stopLiquid = startLiquid()
     window.addEventListener('fundochange', sync)
     return () => {
       window.removeEventListener('fundochange', sync)
+      stopLiquid()
       off()
     }
   }, [])
