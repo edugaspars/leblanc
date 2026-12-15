@@ -54,6 +54,8 @@ let token: string | null = null
 let expiresAt = 0
 
 export const hasValidToken = () => !!token && Date.now() < expiresAt - 60_000
+/** Sem token, ou com menos de 10 minutos de validade: vale renovar no próximo toque do usuário. */
+export const needsRenewal = () => !token || Date.now() > expiresAt - 10 * 60_000
 export const currentToken = () => (hasValidToken() ? token : null)
 
 /** Descarta o token atual (por exemplo, depois de um 401). */
@@ -68,8 +70,8 @@ export function dropToken() {
  * - interactive = false: tenta renovar sem mostrar nada; pode falhar (o navegador
  *   bloqueia janelas que não vieram de um clique), e aí o app pede "Reconectar".
  */
-export async function requestToken(opts: { interactive: boolean; hint?: string }): Promise<string> {
-  if (hasValidToken()) return token!
+export async function requestToken(opts: { interactive: boolean; hint?: string; force?: boolean }): Promise<string> {
+  if (!opts.force && hasValidToken()) return token!
   if (!navigator.onLine) throw new Error('offline')
   await loadScript()
   return new Promise<string>((resolve, reject) => {
