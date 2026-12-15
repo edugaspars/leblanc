@@ -89,51 +89,123 @@ button {
 
 /* ------------------------------------------------------------ superfícies */
 
-/* PROVISÓRIO (vidro sendo refeito): pílula lisa e discreta. Vidro líquido: o corpo é translúcido e claro; a refração do que está atrás vem de um filtro SVG
-   (liquid.ts). Aqui ficam o brilho de borda, o reflexo e o plano B (desfoque simples) de outros navegadores. */
-[data-theme='dark'] {
-  --glass-body: rgba(255, 255, 255, 0.075);
-  --glass-shadow: rgba(0, 0, 0, 0.45);
-}
+/* =========================== vidro líquido (iOS 26) ===========================
+   No Chrome/Edge/Brave a lente (liquid.ts) entorta e separa em cores o que está atrás, sobretudo na
+   beirada. O corpo não tem desfoque: só um véu suave no miolo (para o texto dos botões ler bem) e a
+   beirada limpa, onde a refração aparece. Aqui ficam o véu, o brilho especular, o aro de luz, a sombra
+   que dá volume de gota e o plano B dos outros navegadores (Safari/Firefox), só em CSS. */
+:root,
 [data-theme='light'] {
-  --glass-body: rgba(255, 255, 255, 0.3);
-  --glass-shadow: rgba(40, 60, 90, 0.2);
+  --lq-tone: saturate(1.45) contrast(1.05);
+  --lq-veil: rgba(255, 255, 255, 0.3);
+  --lq-hi: rgba(255, 255, 255, 0.95);
+  --lq-hi-2: rgba(255, 255, 255, 0.7);
+  --lq-rim: rgba(255, 255, 255, 1);
+  --lq-rim-2: rgba(255, 255, 255, 0.75);
+  --lq-hair: rgba(15, 25, 45, 0.13);
+  --lq-shade: rgba(15, 30, 60, 0.12);
+  --lq-glow: rgba(255, 255, 255, 0.7);
+  --lq-drop: 0 8px 22px -8px rgba(20, 40, 80, 0.32), 0 1px 4px rgba(20, 40, 80, 0.1);
+  --lq-accent-a: 82%;
+  --lq-accent-b: 58%;
+  --lq-fallback: blur(10px) saturate(1.8) brightness(1.04);
+  --lq-fallback-tint: rgba(255, 255, 255, 0.45);
+}
+[data-theme='dark'] {
+  --lq-tone: saturate(1.75) brightness(1.12);
+  --lq-veil: rgba(26, 26, 30, 0.42);
+  --lq-hi: rgba(255, 255, 255, 0.7);
+  --lq-hi-2: rgba(255, 255, 255, 0.3);
+  --lq-rim: rgba(255, 255, 255, 0.85);
+  --lq-rim-2: rgba(255, 255, 255, 0.45);
+  --lq-hair: rgba(255, 255, 255, 0.07);
+  --lq-shade: rgba(255, 255, 255, 0.07);
+  --lq-glow: rgba(255, 255, 255, 0.1);
+  --lq-drop: 0 10px 26px -8px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.45);
+  --lq-accent-a: 74%;
+  --lq-accent-b: 48%;
+  --lq-fallback: blur(10px) saturate(1.8) brightness(1.15);
+  --lq-fallback-tint: rgba(36, 36, 42, 0.5);
 }
 .gl-el {
   position: relative;
+  isolation: isolate;
   border: none;
   color: var(--text);
-  background: var(--glass-body);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6) brightness(1.08);
-  backdrop-filter: blur(14px) saturate(1.6) brightness(1.08);
-  box-shadow: inset 2px 2px 3px rgba(255, 255, 255, 0.55), inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.28),
-    inset 0 0 22px rgba(255, 255, 255, 0.07), 0 10px 28px -8px var(--glass-shadow), 0 2px 6px rgba(0, 0, 0, 0.18);
+  /* plano B (sem a lente): desfoque leve e tom mais denso para o texto continuar legível */
+  background: var(--lq-fallback-tint);
+  -webkit-backdrop-filter: var(--lq-fallback);
+  backdrop-filter: var(--lq-fallback);
+  /* fio de contorno, crescentes de luz na borda (em cima à esquerda forte, embaixo à direita fraco),
+     sombreado interno que arredonda e a sombra no chão */
+  box-shadow: inset 0 0 0 0.5px var(--lq-hair), inset 1.5px 1.5px 0.5px -0.5px var(--lq-hi),
+    inset -1.5px -1.5px 0.5px -0.5px var(--lq-hi-2), inset 0 0 9px -2px var(--lq-glow), inset 0 -6px 12px -8px var(--lq-shade),
+    var(--lq-drop);
 }
-.gl-el.accent {
-  color: #fff;
-  background: color-mix(in srgb, var(--accent) 62%, transparent);
+/* com a lente (Chrome): corpo cristalino, sem tom chapado; só o brilho de cima */
+[data-lq] .gl-el {
+  background: radial-gradient(80% 70% at 24% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%);
 }
-/* reflexo de luz no canto de cima */
-.gl-el::before {
+/* véu suave no miolo: a beirada fica limpa para mostrar a refração */
+[data-lq] .gl-el::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 9px;
+  z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(120% 95% at 10% 0%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 48%);
+  background: var(--lq-veil);
+  box-shadow: 0 0 8px 3px var(--lq-veil);
 }
-/* aro de luz na borda */
+/* no cabeçalho o conteúdo já chega esmaecido pela borda de rolagem: véu mais leve, vidro mais limpo */
+[data-lq] .topbar .gl-el::before {
+  opacity: 0.55;
+}
+/* aro de luz fino em gradiente: forte no canto de cima à esquerda e no de baixo à direita */
 .gl-el::after {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: -1;
   border-radius: inherit;
-  padding: 1.3px;
+  padding: 1px;
   pointer-events: none;
-  background: linear-gradient(140deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.08) 28%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.45));
+  background: linear-gradient(
+    140deg,
+    var(--lq-rim),
+    rgba(255, 255, 255, 0.12) 24%,
+    rgba(255, 255, 255, 0) 50%,
+    rgba(255, 255, 255, 0.12) 76%,
+    var(--lq-rim-2)
+  );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* vidro tingido pela cor de destaque (+ e Nova) */
+.gl-el.accent {
+  color: #fff;
+  background: radial-gradient(80% 70% at 24% 0%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) var(--lq-accent-a), transparent),
+      color-mix(in srgb, var(--accent) var(--lq-accent-b), transparent)
+    );
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22), inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, 0.85),
+    inset -1.5px -1.5px 0.5px -0.5px rgba(255, 255, 255, 0.5), inset 0 -8px 14px -8px rgba(255, 255, 255, 0.3),
+    0 10px 24px -10px color-mix(in srgb, var(--accent) 80%, transparent), var(--lq-drop);
+}
+/* com a lente: a cor fica densa no miolo (o + e o "Nova" leem bem) e rala na beirada, que refrata */
+[data-lq] .gl-el.accent {
+  background: radial-gradient(80% 70% at 24% 0%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(
+      farthest-side,
+      color-mix(in srgb, var(--accent) 72%, transparent) 55%,
+      color-mix(in srgb, var(--accent) 38%, transparent)
+    );
+}
+[data-lq] .gl-el.accent::before {
+  display: none;
 }
 #glc {
   position: fixed;
@@ -146,20 +218,43 @@ button {
   position: relative;
   z-index: 1;
 }
-/* com o fundo de bolhas, nada pode cobrir a cena com cor lisa */
-body.gl .topbar {
+/* Borda de rolagem (como no iOS 26): o conteúdo que passa sob o cabeçalho e sob a barra de abas
+   fica esmaecido, não escondido, para o vidro ter o que refratar e os botões continuarem legíveis.
+   Sem cor lisa por cima do fundo de bolhas. */
+.topbar {
   background: none;
 }
-body.gl .topbar::before {
+.topbar::before {
   content: '';
   position: absolute;
-  inset: 0 0 -14px;
+  inset: 0 0 -18px;
   z-index: -1;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  -webkit-mask: linear-gradient(#000 70%, transparent);
-  mask: linear-gradient(#000 70%, transparent);
+  background: linear-gradient(
+    color-mix(in srgb, var(--bg) 55%, transparent),
+    color-mix(in srgb, var(--bg) 28%, transparent) 62%,
+    transparent
+  );
+  /* o desfoque apaga as letras mas não as bolhas (que já são lisas): o vidro segue refratando a luz */
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  -webkit-mask: linear-gradient(#000 62%, transparent);
+  mask: linear-gradient(#000 62%, transparent);
+}
+.tabbar-wrap::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  bottom: calc(-14px - env(safe-area-inset-bottom));
+  height: calc(126px + env(safe-area-inset-bottom));
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--bg) 30%, transparent) 45%,
+    color-mix(in srgb, var(--bg) 50%, transparent)
+  );
 }
 
 /* Vidro fosco leve, em CSS (botões pequenos, menus). */
@@ -432,8 +527,6 @@ input[type='checkbox']:checked {
   align-items: center;
   gap: 16px;
   padding: 14px 28px;
-  /* o conteúdo some suavemente sob a barra, como no iOS */
-  background: linear-gradient(var(--bg) 70%, color-mix(in srgb, var(--bg) 0%, transparent));
 }
 .brand {
   display: flex;
@@ -1505,19 +1598,4 @@ input[type='color']::-webkit-color-swatch {
 .undo-pill .icon-btn:disabled {
   opacity: 0.3;
   cursor: default;
-}
-
-/* vidro provisório: liso e discreto até o novo ficar pronto */
-.gl-el {
-  background: var(--frost-bg);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
-  box-shadow: 0 0 0 0.5px var(--frost-line), 0 6px 18px rgba(0, 0, 0, 0.12);
-}
-.gl-el.accent {
-  background: var(--accent);
-}
-.gl-el::before,
-.gl-el::after {
-  display: none;
 }

@@ -1,5 +1,5 @@
-// Vidro líquido ao vivo em WebGL: um fundo de bolhas animado e, sobre cada elemento `.gl-el`,
-// refração dessa cena em tempo real (distorção na borda + leve separação de cor).
+// Fundo de bolhas animado em WebGL. O shader ainda sabe refratar retângulos (uN), mas hoje desenha só
+// o fundo: o vidro líquido dos botões é feito por liquid.ts, que refrata este fundo e o conteúdo da página.
 
 export interface GlassState {
   dark: boolean
@@ -106,7 +106,7 @@ export function startGlass(canvas: HTMLCanvasElement, getState: () => GlassState
     if (gl.isContextLost()) return
     const W = window.innerWidth
     const H = window.innerHeight
-    const n = 0 // o vidro agora refrata o conteúdo real por CSS/SVG (liquid.ts); aqui é só o fundo
+    const n = 0 // o vidro refrata o fundo e o conteúdo por SVG (liquid.ts); aqui é só o fundo
     const st = getState()
     // assinatura do que está na tela: se mudou (rolagem, tamanho, tema), desenha já
     const sig = `${W}x${H}|${st.dark}|${st.color}`

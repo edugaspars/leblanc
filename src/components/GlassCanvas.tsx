@@ -1,16 +1,11 @@
 import { useEffect } from 'react'
 import { loadFundo } from '../lib/fundo'
 import { startGlass } from '../lib/glassgl'
-import { startLiquid } from '../lib/liquid'
 import { loadTheme } from '../lib/theme'
 
-/** Refração real por SVG: desligada enquanto o vidro é refeito. */
-const LIQUID = false
-
 /**
- * Fundo de bolhas + refração ao vivo (WebGL). Fica atrás de tudo; os elementos `.gl-el`
- * (classe do componente Glass) ficam transparentes e mostram a cena refratada.
- * Sem WebGL ou com o fundo desligado, o vidro cai para o desfoque em CSS.
+ * Fundo de bolhas animado (WebGL), atrás de tudo. O vidro (componente Glass + liquid.ts)
+ * refrata esse fundo e o conteúdo que passa por baixo; funciona também com o fundo desligado.
  */
 export function GlassCanvas() {
   useEffect(() => {
@@ -44,11 +39,9 @@ export function GlassCanvas() {
       else off()
     }
     sync()
-    const stopLiquid = LIQUID ? startLiquid() : () => {}
     window.addEventListener('fundochange', sync)
     return () => {
       window.removeEventListener('fundochange', sync)
-      stopLiquid()
       off()
     }
   }, [])
