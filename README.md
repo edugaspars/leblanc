@@ -72,8 +72,10 @@ Sem isso o site abre em **modo demonstração** (dados só no navegador).
   (alta/média/baixa), projeto e status (aguardando início, em andamento, aguardando
   aprovação, concluída).
 - **Subtarefas** em checklist.
-- **Tarefas recorrentes**: diária, semanal (escolhendo os dias) ou mensal. Ao concluir, a
-  próxima é criada sozinha.
+- **Tarefas recorrentes**: diária, semanal (escolhendo os dias), mensal ou anual, a cada N
+  períodos. No mensal: dia fixo (ex.: 30, vira o último dia em meses curtos), último dia do
+  mês, N-ésimo ou último dia útil (segunda a sexta, sem feriados nacionais) e N-ésimo ou último
+  dia da semana (ex.: 2ª segunda-feira). Ao concluir, a próxima é criada sozinha.
 - **Arquivamento automático**: concluídas há mais de 7 dias vão para o Arquivo. Nada é apagado;
   dá para consultar e reabrir.
 - **Visões**: Semana (painel inicial com resumo, atrasadas e sem prazo), Lista (busca e

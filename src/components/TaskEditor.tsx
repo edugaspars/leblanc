@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatDateTime, parseISO, todayISO, WEEKDAY_SHORT } from '../lib/dates'
-import { describeRecurrence } from '../lib/recurrence'
-import { PRIORITIES, STATUSES, uid, type Priority, type Recurrence, type Status, type Task } from '../lib/types'
+import { formatDateTime, formatDue, parseISO, todayISO, WEEKDAY_SHORT } from '../lib/dates'
+import { describeRecurrence, firstOccurrence, MONTH_LONG, ordinal, WEEKDAY_LONG } from '../lib/recurrence'
+import { PRIORITIES, STATUSES, uid, type Priority, type MonthMode, type Recurrence, type Status, type Task } from '../lib/types'
 import { useApp } from '../state'
 import { Modal } from './Modal'
 
@@ -13,6 +13,13 @@ interface Props {
 
 /** Ordem de exibição dos dias: segunda a domingo. */
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
+
+const UNIT: Record<Recurrence['freq'], string> = {
+  daily: 'dia(s)',
+  weekly: 'semana(s)',
+  monthly: 'mês(es)',
+  yearly: 'ano(s)',
+}
 
 export function TaskEditor({ task, isNew, onClose }: Props) {
   const { visibleProjects, saveTask, deleteTask } = useApp()
@@ -46,20 +53,41 @@ export function TaskEditor({ task, isNew, onClose }: Props) {
   }
 
   // ---------- recorrência ----------
+  // ao mudar a regra, o prazo vai para a primeira data que a regra escolhe
+  // (a partir do prazo original da tarefa, ou de hoje)
+  const ruleBase = task.due_date ?? todayISO()
+  const applyRec = (r: Recurrence | null) =>
+    setT((x) => ({ ...x, recurrence: r, due_date: r ? firstOccurrence(ruleBase, r) : x.due_date }))
+
   const setFreq = (freq: '' | Recurrence['freq']) => {
-    if (!freq) return set('recurrence', null)
-    const base = t.due_date ?? todayISO()
+    if (!freq) return applyRec(null)
+    const base = parseISO(t.due_date ?? todayISO())
     const r: Recurrence = { freq, interval: t.recurrence?.interval ?? 1 }
-    if (freq === 'weekly') r.weekdays = [parseISO(base).getDay()]
-    if (freq === 'monthly') r.monthday = parseISO(base).getDate()
-    set('recurrence', r)
+    if (freq === 'weekly') r.weekdays = [base.getDay()]
+    if (freq === 'monthly') {
+      r.monthMode = 'day'
+      r.monthday = base.getDate()
+    }
+    if (freq === 'yearly') {
+      r.month = base.getMonth()
+      r.monthday = base.getDate()
+    }
+    applyRec(r)
   }
-  const setRec = (patch: Partial<Recurrence>) => t.recurrence && set('recurrence', { ...t.recurrence, ...patch })
+  const setRec = (patch: Partial<Recurrence>) => t.recurrence && applyRec({ ...t.recurrence, ...patch })
   const toggleWeekday = (d: number) => {
     const cur = t.recurrence?.weekdays ?? []
     const next = cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]
     if (next.length) setRec({ weekdays: next })
   }
+  const setMonthMode = (mode: MonthMode) => {
+    const base = parseISO(t.due_date ?? todayISO())
+    if (mode === 'day') setRec({ monthMode: mode, monthday: t.recurrence?.monthday ?? base.getDate() })
+    else if (mode === 'lastDay') setRec({ monthMode: mode })
+    else if (mode === 'businessDay') setRec({ monthMode: mode, nth: t.recurrence?.nth ?? 5 })
+    else setRec({ monthMode: mode, nth: t.recurrence?.nth ?? 1, weekday: t.recurrence?.weekday ?? base.getDay() })
+  }
+  const clampInt = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Math.floor(Number(v)) || min))
 
   return (
     <Modal
@@ -211,6 +239,7 @@ export function TaskEditor({ task, isNew, onClose }: Props) {
               <option value="daily">Diariamente</option>
               <option value="weekly">Semanalmente</option>
               <option value="monthly">Mensalmente</option>
+              <option value="yearly">Anualmente</option>
             </select>
             {t.recurrence && (
               <label className="inline">
@@ -221,25 +250,13 @@ export function TaskEditor({ task, isNew, onClose }: Props) {
                   max={99}
                   className="num"
                   value={t.recurrence.interval}
-                  onChange={(e) => setRec({ interval: Math.max(1, Number(e.target.value) || 1) })}
+                  onChange={(e) => setRec({ interval: clampInt(e.target.value, 1, 99) })}
                 />
-                {t.recurrence.freq === 'daily' ? 'dia(s)' : t.recurrence.freq === 'weekly' ? 'semana(s)' : 'mês(es)'}
-              </label>
-            )}
-            {t.recurrence?.freq === 'monthly' && (
-              <label className="inline">
-                no dia
-                <input
-                  type="number"
-                  min={1}
-                  max={31}
-                  className="num"
-                  value={t.recurrence.monthday ?? 1}
-                  onChange={(e) => setRec({ monthday: Math.min(31, Math.max(1, Number(e.target.value) || 1)) })}
-                />
+                {UNIT[t.recurrence.freq]}
               </label>
             )}
           </div>
+
           {t.recurrence?.freq === 'weekly' && (
             <div className="row wrap">
               {WEEK_ORDER.map((d) => (
@@ -254,9 +271,106 @@ export function TaskEditor({ task, isNew, onClose }: Props) {
               ))}
             </div>
           )}
+
+          {t.recurrence?.freq === 'monthly' && (
+            <div className="row wrap">
+              <select
+                value={t.recurrence.monthMode ?? 'day'}
+                onChange={(e) => setMonthMode(e.target.value as MonthMode)}
+                aria-label="Quando no mês"
+              >
+                <option value="day">No dia…</option>
+                <option value="lastDay">No último dia do mês</option>
+                <option value="businessDay">No dia útil…</option>
+                <option value="weekday">No dia da semana…</option>
+              </select>
+              {(t.recurrence.monthMode ?? 'day') === 'day' && (
+                <input
+                  type="number"
+                  min={1}
+                  max={31}
+                  className="num"
+                  aria-label="Dia do mês"
+                  value={t.recurrence.monthday ?? 1}
+                  onChange={(e) => setRec({ monthday: clampInt(e.target.value, 1, 31) })}
+                />
+              )}
+              {t.recurrence.monthMode === 'businessDay' && (
+                <select
+                  value={t.recurrence.nth ?? 1}
+                  onChange={(e) => setRec({ nth: Number(e.target.value) })}
+                  aria-label="Qual dia útil"
+                >
+                  {[...Array.from({ length: 10 }, (_, i) => i + 1), -1].map((n) => (
+                    <option key={n} value={n}>
+                      {ordinal(n)} dia útil
+                    </option>
+                  ))}
+                </select>
+              )}
+              {t.recurrence.monthMode === 'weekday' && (
+                <>
+                  <select
+                    value={t.recurrence.nth ?? 1}
+                    onChange={(e) => setRec({ nth: Number(e.target.value) })}
+                    aria-label="Qual ocorrência"
+                  >
+                    {[1, 2, 3, 4, -1].map((n) => (
+                      <option key={n} value={n}>
+                        {n === -1 ? 'último(a)' : `${n}º(ª)`}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={t.recurrence.weekday ?? 1}
+                    onChange={(e) => setRec({ weekday: Number(e.target.value) })}
+                    aria-label="Dia da semana"
+                  >
+                    {WEEK_ORDER.map((d) => (
+                      <option key={d} value={d}>
+                        {WEEKDAY_LONG[d]}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+            </div>
+          )}
+
+          {t.recurrence?.freq === 'yearly' && (
+            <div className="row wrap">
+              <label className="inline">
+                em
+                <input
+                  type="number"
+                  min={1}
+                  max={31}
+                  className="num"
+                  aria-label="Dia"
+                  value={t.recurrence.monthday ?? 1}
+                  onChange={(e) => setRec({ monthday: clampInt(e.target.value, 1, 31) })}
+                />
+                de
+              </label>
+              <select
+                value={t.recurrence.month ?? 0}
+                onChange={(e) => setRec({ month: Number(e.target.value) })}
+                aria-label="Mês"
+              >
+                {MONTH_LONG.map((m, i) => (
+                  <option key={m} value={i}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {t.recurrence && (
             <small className="hint">
-              {describeRecurrence(t.recurrence)}. Ao concluir, a próxima tarefa é criada automaticamente.
+              {describeRecurrence(t.recurrence)}.{t.due_date && ` Próxima: ${formatDue(t.due_date)}.`} Ao concluir, a
+              próxima tarefa é criada automaticamente.
+              {(t.recurrence.monthMode === 'businessDay') && ' Dias úteis: segunda a sexta, sem feriados nacionais.'}
             </small>
           )}
         </fieldset>

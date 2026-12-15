@@ -25,14 +25,31 @@ export interface ChecklistItem {
   done: boolean
 }
 
+/**
+ * Como a data cai dentro do mês (mensal):
+ * - day: no dia `monthday` (limitado ao fim do mês)
+ * - lastDay: no último dia do mês
+ * - businessDay: no `nth`-ésimo dia útil (nth = -1: último dia útil)
+ * - weekday: na `nth`-ésima ocorrência de `weekday` (nth = -1: a última)
+ */
+export type MonthMode = 'day' | 'lastDay' | 'businessDay' | 'weekday'
+
 export interface Recurrence {
-  freq: 'daily' | 'weekly' | 'monthly'
-  /** a cada N dias / semanas / meses */
+  freq: 'daily' | 'weekly' | 'monthly' | 'yearly'
+  /** a cada N dias / semanas / meses / anos */
   interval: number
   /** semanal: dias da semana (0 = domingo … 6 = sábado) */
   weekdays?: number[]
-  /** mensal: dia do mês */
+  /** mensal: regra dentro do mês (padrão: day) */
+  monthMode?: MonthMode
+  /** mensal (day) e anual: dia do mês */
   monthday?: number
+  /** mensal (businessDay, weekday): 1, 2, 3… ou -1 para "último" */
+  nth?: number
+  /** mensal (weekday): dia da semana (0 = domingo … 6 = sábado) */
+  weekday?: number
+  /** anual: mês (0 = janeiro … 11 = dezembro) */
+  month?: number
 }
 
 export interface Project {
