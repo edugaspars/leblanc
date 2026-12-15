@@ -1,13 +1,12 @@
-import { LiquidGlass, type LiquidGlassProps } from '@surdeddd/liquidglass/react'
-import { useTheme } from '../lib/useTheme'
+import type { ComponentPropsWithoutRef, ElementType } from 'react'
+
+type Props<T extends ElementType> = { as?: T; accent?: boolean } & Omit<ComponentPropsWithoutRef<T>, 'as'>
 
 /**
- * Vidro com refração (Liquid Glass). No Chrome/Edge usa refração real sobre a página;
- * onde o navegador não suporta, a biblioteca cai para desfoque + tom, nunca quebra.
- * `accent`: tinge o vidro com a cor de destaque escolhida pelo usuário.
+ * Vidro. A refração é desenhada pelo GlassCanvas (WebGL) atrás do elemento, que fica transparente
+ * (classe `gl-el`). `accent`: tinge o vidro com a cor de destaque. Sem WebGL vira vidro fosco em CSS.
  */
-export function Glass({ accent, className, ...props }: LiquidGlassProps & { accent?: boolean }) {
-  const theme = useTheme()
-  const tint = accent ? { tint: theme.accent, tintOpacity: 0.85 } : {}
-  return <LiquidGlass preset="clear" specular={0.15} className={`lg${className ? ` ${className}` : ''}`} {...tint} {...props} />
+export function Glass<T extends ElementType = 'div'>({ as, accent, className, ...props }: Props<T>) {
+  const Tag = (as ?? 'div') as ElementType
+  return <Tag className={`gl-el${accent ? ' accent' : ''}${className ? ` ${className}` : ''}`} {...props} />
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ACCENTS, loadTheme, saveTheme, type Theme, type ThemeMode } from '../lib/theme'
+import { loadFundo, saveFundo, type Fundo } from '../lib/fundo'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
 
@@ -15,6 +16,13 @@ export function AppearanceDialog({ onClose }: { onClose: () => void }) {
     const next = { ...theme, ...patch }
     setTheme(next)
     saveTheme(next)
+  }
+
+  const [fundo, setFundo] = useState<Fundo>(loadFundo)
+  const updateFundo = (patch: Partial<Fundo>) => {
+    const next = { ...fundo, ...patch }
+    setFundo(next)
+    saveFundo(next)
   }
 
   return (
@@ -46,6 +54,45 @@ export function AppearanceDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
+      <div className="field">
+        <span>Fundo de bolhas (o vidro refrata)</span>
+        <div className="segmented">
+          <button className={fundo.on ? 'on' : ''} onClick={() => updateFundo({ on: true })}>
+            Ligado
+          </button>
+          <button className={!fundo.on ? 'on' : ''} onClick={() => updateFundo({ on: false })}>
+            Desligado
+          </button>
+        </div>
+      </div>
+      {fundo.on && (
+        <div className="field">
+          <span>Cor das bolhas</span>
+          <div className="swatches">
+            <button
+              className={`swatch${!fundo.color ? ' on' : ''}`}
+              style={{ background: theme.accent }}
+              title="Igual à cor de destaque"
+              aria-label="Igual à cor de destaque"
+              onClick={() => updateFundo({ color: '' })}
+            >
+              {!fundo.color && <Icon name="check" size={16} />}
+            </button>
+            {ACCENTS.map((a) => (
+              <button
+                key={a.value}
+                className={`swatch${fundo.color === a.value ? ' on' : ''}`}
+                style={{ background: a.value }}
+                title={a.name}
+                aria-label={`Bolhas ${a.name}`}
+                onClick={() => updateFundo({ color: a.value })}
+              >
+                {fundo.color === a.value && <Icon name="check" size={16} />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="hint">A aparência vale para este aparelho.</p>
     </Modal>
   )

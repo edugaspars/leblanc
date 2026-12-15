@@ -13,6 +13,7 @@ import { createDemoStore, createDriveStore, type DataStore } from './lib/store'
 import { newTask, type Task } from './lib/types'
 import { AppProvider, useApp, type View } from './state'
 import { ArchiveView } from './views/ArchiveView'
+import { GlassCanvas } from './components/GlassCanvas'
 import { ListView } from './views/ListView'
 import { StatusView } from './views/StatusView'
 import { WeekView } from './views/WeekView'
@@ -116,6 +117,7 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
 
   return (
     <div className="app">
+      <GlassCanvas />
       <Header
         view={view}
         setView={setView}
