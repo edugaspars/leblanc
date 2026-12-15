@@ -1334,7 +1334,22 @@ input[type='color']::-webkit-color-swatch {
     padding: 0 8px;
   }
   .pill select {
-    max-width: 130px;
+    max-width: 112px;
+    padding: 0 10px;
+  }
+  /* cabeçalho apertado: desfazer/refazer mais estreitos e sem sobrepor o selo de sincronização */
+  .topbar {
+    gap: 8px;
+  }
+  .topbar .actions {
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .undo-pill .icon-btn {
+    width: 30px;
   }
   main {
     padding: 0 8px calc(110px + env(safe-area-inset-bottom));
@@ -1598,4 +1613,9 @@ input[type='color']::-webkit-color-swatch {
 .undo-pill .icon-btn:disabled {
   opacity: 0.3;
   cursor: default;
+}
+@media (max-width: 380px) {
+  .pill select {
+    max-width: 84px;
+  }
 }
