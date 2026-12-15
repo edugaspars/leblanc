@@ -15,6 +15,7 @@ import { AppProvider, useApp, type View } from './state'
 import { ArchiveView } from './views/ArchiveView'
 import { GlassCanvas } from './components/GlassCanvas'
 import { ListView } from './views/ListView'
+import { MonthView } from './views/MonthView'
 import { StatusView } from './views/StatusView'
 import { WeekView } from './views/WeekView'
 
@@ -59,7 +60,7 @@ export default function App() {
 }
 
 function Main({ account, onSignOut }: { account: Account | null; onSignOut: () => void }) {
-  const { loading, error, dismissError, projectFilter, presentation, visibleProjects } = useApp()
+  const { loading, error, dismissError, projectFilter, presentation, visibleProjects, undo, redo } = useApp()
   const [view, setView] = useState<View>(() => (localStorage.getItem('visao') as View) || 'semana')
   const [editing, setEditing] = useState<{ task: Task; isNew: boolean } | null>(null)
   const [projectsOpen, setProjectsOpen] = useState(false)
@@ -101,6 +102,23 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
     [projectFilter, presentation, visibleProjects],
   )
 
+  // atalhos: Ctrl+Z desfaz, Ctrl+Shift+Z (ou Ctrl+Y) refaz — fora de campos de texto, onde vale o desfazer do próprio campo
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || /input|textarea|select/i.test((e.target as HTMLElement).tagName)) return
+      const k = e.key.toLowerCase()
+      if (k === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        void undo()
+      } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+        e.preventDefault()
+        void redo()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [undo, redo])
+
   // atalho: tecla N cria tarefa
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -141,6 +159,8 @@ function Main({ account, onSignOut }: { account: Account | null; onSignOut: () =
           <div className="loading">Carregando tarefas…</div>
         ) : view === 'semana' ? (
           <WeekView onOpen={openTask} onNew={newTaskWith} />
+        ) : view === 'mes' ? (
+          <MonthView onOpen={openTask} onNew={newTaskWith} />
         ) : view === 'lista' ? (
           <ListView onOpen={openTask} />
         ) : view === 'status' ? (

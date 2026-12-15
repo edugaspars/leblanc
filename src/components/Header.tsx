@@ -7,6 +7,7 @@ import { Icon, type IconName } from './Icon'
 
 export const VIEWS: { id: View; label: string; icon: IconName }[] = [
   { id: 'semana', label: 'Semana', icon: 'calendar' },
+  { id: 'mes', label: 'Mês', icon: 'month' },
   { id: 'lista', label: 'Lista', icon: 'list' },
   { id: 'status', label: 'Status', icon: 'columns' },
   { id: 'arquivo', label: 'Arquivo', icon: 'archive' },
@@ -35,7 +36,7 @@ interface Props {
 }
 
 export function Header({ view, setView, account, onSignOut, onNew, onProjects, onAppearance, onAi }: Props) {
-  const { visibleProjects, projects, projectFilter, setProjectFilter, presentation, setPresentation, store, sync } =
+  const { visibleProjects, projects, projectFilter, setProjectFilter, presentation, setPresentation, store, sync, undo, redo, canUndo, canRedo } =
     useApp()
   const [menu, setMenu] = useState(false)
 
@@ -94,6 +95,14 @@ export function Header({ view, setView, account, onSignOut, onNew, onProjects, o
         </Glass>
 
         <div className="actions">
+          <Glass className="pill undo-pill">
+            <button className="icon-btn" onClick={() => void undo()} disabled={!canUndo} aria-label="Desfazer" title="Desfazer (Ctrl+Z)">
+              <Icon name="undo" size={17} />
+            </button>
+            <button className="icon-btn" onClick={() => void redo()} disabled={!canRedo} aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)">
+              <Icon name="redo" size={17} />
+            </button>
+          </Glass>
           <Glass className="pill">
             <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} aria-label="Filtrar por projeto">
               <option value="todos">Todos</option>

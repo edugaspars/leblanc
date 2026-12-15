@@ -24,7 +24,7 @@ function weekTitle(start: string, end: string) {
 }
 
 export function WeekView({ onOpen, onNew }: Props) {
-  const { activeTasks } = useApp()
+  const { activeTasks, calendarTasks } = useApp()
   const today = todayISO()
   const [weekStart, setWeekStart] = useState(() => startOfWeek(today))
   const todayRef = useRef<HTMLElement>(null)
@@ -110,7 +110,7 @@ export function WeekView({ onOpen, onNew }: Props) {
         <div className="week-grid">
           {days.map((d) => {
             // atrasadas em aberto ficam só em "Atrasadas"
-            const list = activeTasks
+            const list = calendarTasks
               .filter((t) => t.due_date === d && !(d < today && t.status !== 'concluida'))
               .sort(byPriority)
             const isToday = d === today
