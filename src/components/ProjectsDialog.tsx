@@ -30,8 +30,8 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Projetos" onClose={onClose}>
       <p className="hint">
-        Marque <b>Apresentação</b> nos projetos que podem aparecer quando você mostra o app para alguém. No modo
-        apresentação, todo o resto fica escondido.
+        Marque <b>Foco</b> nos projetos que devem aparecer no modo foco (por exemplo, só o trabalho). Nesse modo, as
+        tarefas dos outros projetos ficam escondidas; o resto do app continua igual.
       </p>
       <ul className="projects">
         {projects.map((p) => (
@@ -50,13 +50,13 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
                 if (v && v !== p.name) void patchProject(p.id, { name: v })
               }}
             />
-            <label className="inline" title="Aparece no modo apresentação">
+            <label className="inline" title="Aparece no modo foco">
               <input
                 type="checkbox"
                 checked={p.show_in_presentation}
                 onChange={(e) => void patchProject(p.id, { show_in_presentation: e.target.checked })}
               />
-              Apresentação
+              Foco
             </label>
             <button className="icon-btn" title="Excluir projeto" onClick={() => remove(p.id, p.name)}>
               <Icon name="close" size={16} />

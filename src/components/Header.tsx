@@ -39,15 +39,21 @@ export function Header({ view, setView, account, onSignOut, onNew, onProjects, o
   const { visibleProjects, projects, projectFilter, setProjectFilter, presentation, setPresentation, store, sync, undo, redo, canUndo, canRedo } =
     useApp()
   const [menu, setMenu] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const flash = (text: string) => {
+    setToast(text)
+    window.setTimeout(() => setToast(null), 2600)
+  }
 
   const startPresentation = () => {
     setMenu(false)
     if (!projects.some((p) => p.show_in_presentation)) {
-      alert('Nenhum projeto está marcado para o modo apresentação. Marque pelo menos um em Projetos.')
+      alert('Nenhum projeto está marcado para o modo foco. Marque pelo menos um em Projetos.')
       onProjects()
       return
     }
     setPresentation(true)
+    flash(`Modo foco ligado: só tarefas dos projetos marcados`)
   }
   const item = (label: string, fn: () => void) => (
     <button
@@ -65,15 +71,26 @@ export function Header({ view, setView, account, onSignOut, onNew, onProjects, o
 
   return (
     <>
-      {presentation && (
-        <div className="presentation-bar">
-          <span>Apresentando: {visibleProjects.map((p) => p.name).join(', ')}</span>
-          <button onClick={() => setPresentation(false)}>Sair</button>
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
         </div>
       )}
       <header className="topbar">
         <div className="brand">
           <span className="wordmark">Leblanc</span>
+          {presentation && (
+            <button
+              className="focus-tag"
+              title={`Modo foco: ${visibleProjects.map((p) => p.name).join(', ')}. Toque para sair.`}
+              onClick={() => {
+                setPresentation(false)
+                flash('Modo foco desligado')
+              }}
+            >
+              foco
+            </button>
+          )}
           <button
             className={`sync sync-${sync.status}`}
             title={sync.error ? `${s.title}\n${sync.error}` : s.title}
@@ -131,20 +148,23 @@ export function Header({ view, setView, account, onSignOut, onNew, onProjects, o
               <>
                 <div className="menu-scrim" onClick={() => setMenu(false)} />
                 <div className="menu frost">
-                  {!presentation && item('Organizar com o Claude', onAi)}
-                  {!presentation && item('Projetos', onProjects)}
-                  {!presentation && item('Modo apresentação', startPresentation)}
-                  {presentation && item('Sair do modo apresentação', () => setPresentation(false))}
-                  {!presentation && item('Aparência', onAppearance)}
+                  {item('Organizar com o Claude', onAi)}
+                  {item('Projetos', onProjects)}
+                  {!presentation && item('Modo foco', startPresentation)}
+                  {presentation &&
+                    item('Sair do modo foco', () => {
+                      setPresentation(false)
+                      flash('Modo foco desligado')
+                    })}
+                  {item('Aparência', onAppearance)}
                   {store.mode === 'demo' &&
-                    !presentation &&
                     item('Recomeçar demonstração', () => {
                       if (confirm('Apagar os dados de demonstração deste navegador e recomeçar?')) {
                         store.close(true)
                         location.reload()
                       }
                     })}
-                  {account && !presentation && (
+                  {account && (
                     <>
                       <div className="menu-info">{account.email}</div>
                       {item('Sair da conta', onSignOut)}
