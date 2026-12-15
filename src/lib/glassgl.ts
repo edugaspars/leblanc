@@ -42,7 +42,7 @@ void main(){
   if(i>=uN)break;
   vec4 R=uR[i];vec2 h=R.zw*.5;vec2 lp=p-(R.xy+h);float r=uRad[i];float sd=sdRB(lp,h,r);
   if(sd<0.){
-   hit=true;float d=-sd,B=min(26.,r+6.),m=d<B?(1.-d/B)*(1.-d/B):0.;
+   hit=true;float d=-sd,B=min(40.,r+10.),m=d<B?(1.-d/B)*(1.-d/B):0.;
    if(m>0.){vec2 off=-nRB(lp,h,r)*m*uS;float ca=uCA*m;
     col=vec3(bg(p+off*(1.+ca),14.).r,bg(p+off,14.).g,bg(p+off*(1.-ca),14.).b);}
    else col=bg(p,14.);
@@ -134,8 +134,8 @@ export function startGlass(canvas: HTMLCanvasElement, getState: () => GlassState
     gl.uniform2f(U.uV, W, H)
     gl.uniform1f(U.uK, canvas.width / W)
     gl.uniform1f(U.uT, still ? 0 : (now - t0) / 1000)
-    gl.uniform1f(U.uS, 30)
-    gl.uniform1f(U.uCA, 0.22)
+    gl.uniform1f(U.uS, 56)
+    gl.uniform1f(U.uCA, 0.32)
     gl.uniform1f(U.uD, st.dark ? 1 : 0)
     gl.uniform1i(U.uN, n)
     gl.uniform3fv(U.uBase, st.dark ? [0, 0, 0] : [1, 1, 1])
