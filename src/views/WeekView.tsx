@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from '../components/Icon'
 import { TaskCard } from '../components/TaskCard'
-import { addDays, formatShort, startOfWeek, todayISO, WEEKDAY_SHORT, weekdayOf } from '../lib/dates'
+import { addDays, parseISO, startOfWeek, todayISO, WEEKDAY_SHORT, weekdayOf } from '../lib/dates'
 import type { Task } from '../lib/types'
 import { useApp } from '../state'
 
@@ -9,8 +10,18 @@ interface Props {
   onNew: (fields?: Partial<Task>) => void
 }
 
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
 const byPriority = (a: Task, b: Task) =>
   Number(a.status === 'concluida') - Number(b.status === 'concluida') || a.priority - b.priority
+
+function weekTitle(start: string, end: string) {
+  const a = parseISO(start)
+  const b = parseISO(end)
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()} – ${b.getDate()} ${MONTHS[b.getMonth()]}`
+    : `${a.getDate()} ${MONTHS[a.getMonth()]} – ${b.getDate()} ${MONTHS[b.getMonth()]}`
+}
 
 export function WeekView({ onOpen, onNew }: Props) {
   const { activeTasks } = useApp()
@@ -18,55 +29,66 @@ export function WeekView({ onOpen, onNew }: Props) {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(today))
   const todayRef = useRef<HTMLElement>(null)
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+  const thisWeek = weekStart === startOfWeek(today)
 
   const open = activeTasks.filter((t) => t.status !== 'concluida')
   const late = open.filter((t) => t.due_date && t.due_date < today).sort((a, b) => a.due_date!.localeCompare(b.due_date!))
   const noDue = open.filter((t) => !t.due_date).sort(byPriority)
-  const counts = {
-    late: late.length,
-    today: open.filter((t) => t.due_date === today).length,
-    doing: open.filter((t) => t.status === 'andamento').length,
-    approval: open.filter((t) => t.status === 'aprovacao').length,
-  }
+
+  const summary = [
+    { n: late.length, label: late.length === 1 ? 'atrasada' : 'atrasadas', cls: 'sum-late' },
+    { n: open.filter((t) => t.due_date === today).length, label: 'para hoje', cls: 'sum-today' },
+    { n: open.filter((t) => t.status === 'andamento').length, label: 'em andamento', cls: '' },
+    { n: open.filter((t) => t.status === 'aprovacao').length, label: 'aguardando aprovação', cls: '' },
+  ].filter((s) => s.n > 0)
 
   // no celular (dias empilhados), rola até hoje ao abrir
   useEffect(() => {
     if (window.matchMedia('(max-width: 640px)').matches) {
       todayRef.current?.scrollIntoView({ block: 'start' })
-      window.scrollBy(0, -120)
+      window.scrollBy(0, -80)
     }
   }, [])
 
   return (
     <div className="week">
-      <div className="summary">
-        <Stat label="Atrasadas" value={counts.late} tone={counts.late ? 'late' : undefined} />
-        <Stat label="Para hoje" value={counts.today} tone={counts.today ? 'today' : undefined} />
-        <Stat label="Em andamento" value={counts.doing} />
-        <Stat label="Aguardando aprovação" value={counts.approval} />
-      </div>
-
-      <div className="week-nav">
-        <button className="btn" onClick={() => setWeekStart(addDays(weekStart, -7))} aria-label="Semana anterior">
-          ‹
-        </button>
-        <button className="btn" onClick={() => setWeekStart(startOfWeek(today))}>
-          Esta semana
-        </button>
-        <button className="btn" onClick={() => setWeekStart(addDays(weekStart, 7))} aria-label="Próxima semana">
-          ›
-        </button>
-        <strong>
-          {formatShort(days[0])} – {formatShort(days[6])}
-        </strong>
+      <div className="page-head">
+        <div>
+          <h1>{thisWeek ? 'Esta semana' : weekTitle(days[0], days[6])}</h1>
+          <p className="summary">
+            {summary.length === 0
+              ? 'Nada pendente para agora.'
+              : summary.map((s, i) => (
+                  <span key={s.label}>
+                    {i > 0 && ' · '}
+                    <b className={s.cls}>{s.n}</b> {s.label}
+                  </span>
+                ))}
+          </p>
+        </div>
+        <div className="week-nav">
+          <button className="icon-btn glass" onClick={() => setWeekStart(addDays(weekStart, -7))} aria-label="Semana anterior">
+            <Icon name="left" />
+          </button>
+          {!thisWeek && (
+            <button className="btn glass" onClick={() => setWeekStart(startOfWeek(today))}>
+              Hoje
+            </button>
+          )}
+          <button className="icon-btn glass" onClick={() => setWeekStart(addDays(weekStart, 7))} aria-label="Próxima semana">
+            <Icon name="right" />
+          </button>
+        </div>
       </div>
 
       <div className="week-layout">
         {(late.length > 0 || noDue.length > 0) && (
           <aside className="week-side">
             {late.length > 0 && (
-              <section className="day late">
-                <h3>Atrasadas</h3>
+              <section className="day">
+                <h3 className="day-head">
+                  <span className="day-name sum-late">Atrasadas</span>
+                </h3>
                 {late.map((t) => (
                   <TaskCard key={t.id} task={t} onOpen={onOpen} />
                 ))}
@@ -74,7 +96,9 @@ export function WeekView({ onOpen, onNew }: Props) {
             )}
             {noDue.length > 0 && (
               <section className="day">
-                <h3>Sem prazo</h3>
+                <h3 className="day-head">
+                  <span className="day-name">Sem prazo</span>
+                </h3>
                 {noDue.map((t) => (
                   <TaskCard key={t.id} task={t} onOpen={onOpen} />
                 ))}
@@ -85,26 +109,27 @@ export function WeekView({ onOpen, onNew }: Props) {
 
         <div className="week-grid">
           {days.map((d) => {
-            // atrasadas em aberto ficam só na coluna "Atrasadas"
+            // atrasadas em aberto ficam só em "Atrasadas"
             const list = activeTasks
               .filter((t) => t.due_date === d && !(d < today && t.status !== 'concluida'))
               .sort(byPriority)
             const isToday = d === today
             return (
-              <section key={d} ref={isToday ? todayRef : undefined} className={`day${isToday ? ' today' : ''}${d < today ? ' past' : ''}`}>
-                <h3>
-                  <span>
-                    {capitalize(WEEKDAY_SHORT[weekdayOf(d)])} <small>{formatShort(d)}</small>
-                    {isToday && <em> hoje</em>}
-                  </span>
-                  <button className="icon-btn" title="Nova tarefa neste dia" onClick={() => onNew({ due_date: d })}>
-                    +
+              <section
+                key={d}
+                ref={isToday ? todayRef : undefined}
+                className={`day${isToday ? ' today' : ''}${d < today ? ' past' : ''}${list.length ? '' : ' empty-day'}`}
+              >
+                <h3 className="day-head">
+                  <span className="day-name">{WEEKDAY_SHORT[weekdayOf(d)]}</span>
+                  <span className="day-num">{parseISO(d).getDate()}</span>
+                  <button className="add-btn" title="Nova tarefa neste dia" onClick={() => onNew({ due_date: d })}>
+                    <Icon name="plus" size={16} />
                   </button>
                 </h3>
                 {list.map((t) => (
                   <TaskCard key={t.id} task={t} onOpen={onOpen} showDue={false} />
                 ))}
-                {list.length === 0 && <p className="empty">—</p>}
               </section>
             )
           })}
@@ -113,14 +138,3 @@ export function WeekView({ onOpen, onNew }: Props) {
     </div>
   )
 }
-
-function Stat({ label, value, tone }: { label: string; value: number; tone?: 'late' | 'today' }) {
-  return (
-    <div className={`stat${tone ? ` stat-${tone}` : ''}`}>
-      <b>{value}</b>
-      <span>{label}</span>
-    </div>
-  )
-}
-
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
