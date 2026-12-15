@@ -1,6 +1,6 @@
 import { addDays, todayISO } from './dates'
 import * as drive from './drive'
-import { currentToken, dropToken, requestToken } from './google'
+import { currentToken, dropToken, needsRenewal, requestToken } from './google'
 import { emptySnapshot, merge, sameData, type Snapshot } from './merge'
 import { firstOccurrence } from './recurrence'
 import { newProject, newTask, uid, type Project, type ProjectPatch, type Task, type TaskPatch } from './types'
@@ -297,9 +297,28 @@ export function createDriveStore(email: string): DataStore {
   const onOnline = () => void sync()
   const onOffline = () => setStatus('offline')
   const onVisible = () => document.visibilityState === 'visible' && void sync()
+  // renovação invisível: o navegador só deixa o Google renovar a sessão a partir de um gesto
+  // do usuário. Então, perto de vencer (ou já vencida), o próximo toque/tecla renova na hora,
+  // sem precisar clicar no selo "Reconectar".
+  let renewing = false
+  let lastRenew = 0
+  const onGesture = () => {
+    if (closed || renewing || !navigator.onLine || !needsRenewal()) return
+    if (Date.now() - lastRenew < 20_000) return // não insiste se a pessoa cancelou a janela
+    lastRenew = Date.now()
+    renewing = true
+    requestToken({ interactive: true, hint: email, force: true })
+      .then(() => sync())
+      .catch(() => {})
+      .finally(() => {
+        renewing = false
+      })
+  }
   window.addEventListener('online', onOnline)
   window.addEventListener('offline', onOffline)
   document.addEventListener('visibilitychange', onVisible)
+  window.addEventListener('pointerdown', onGesture, { capture: true, passive: true })
+  window.addEventListener('keydown', onGesture, { capture: true, passive: true })
   const poll = window.setInterval(() => {
     if (document.visibilityState === 'visible' && status !== 'reconnect') void sync()
   }, POLL_MS)
@@ -329,6 +348,8 @@ export function createDriveStore(email: string): DataStore {
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('pointerdown', onGesture, { capture: true })
+      window.removeEventListener('keydown', onGesture, { capture: true })
       stopStorage()
       if (clearLocal) local.remove()
     },
