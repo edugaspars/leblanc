@@ -28,7 +28,7 @@ export function ArchiveView({ onOpen }: Props) {
       <div className="filters">
         <input type="search" placeholder="Buscar no arquivo…" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
-      <p className="count">{list.length} tarefa(s) arquivada(s)</p>
+      <p className="count">{list.length === 1 ? '1 tarefa arquivada' : `${list.length} tarefas arquivadas`}</p>
       <div className="stack">
         {list.map((t) => (
           <div key={t.id} className="archived-row">

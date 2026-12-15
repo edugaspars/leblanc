@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from '../components/Icon'
 import { TaskCard } from '../components/TaskCard'
 import { PRIORITIES, STATUSES, type Status, type Task } from '../lib/types'
 import { useApp } from '../state'
@@ -72,12 +73,22 @@ export function ListView({ onOpen }: Props) {
           </select>
         </div>
       </div>
-      <p className="count">{list.length} tarefa(s)</p>
-      <div className="stack">
-        {list.map((t) => (
-          <TaskCard key={t.id} task={t} onOpen={onOpen} />
-        ))}
-      </div>
+      {list.length === 0 ? (
+        <div className="empty">
+          <Icon name="check" />
+          <p>Nada por aqui.</p>
+          <span>Nenhuma tarefa com esses filtros.</span>
+        </div>
+      ) : (
+        <>
+          <p className="count">{list.length === 1 ? '1 tarefa' : `${list.length} tarefas`}</p>
+          <div className="stack">
+            {list.map((t) => (
+              <TaskCard key={t.id} task={t} onOpen={onOpen} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   )
 }
